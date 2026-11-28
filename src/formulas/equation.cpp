@@ -84,9 +84,17 @@ Element* Equation::FromJson(Element* parent, Document* document, const rapidjson
 
 bool Equation::AfterFromJson()
 {
-    auto* r = GetLast()->elements->Get(0).get();
-    result.reset((ResultRow*)r->Clone());
-    GetLast()->elements->Replace(result, 0);
+    if (!MiddleShapeFormula::AfterFromJson())
+        return false;
+    if (GetLast()->elements->Count() > 0)
+    {
+        auto* r = dynamic_cast<ResultRow*>(GetLast()->elements->Get(0).get());
+        if (r)
+        {
+            result.reset((ResultRow*)r->Clone());
+            GetLast()->elements->Replace(result, 0);
+        }
+    }
     return true;
 }
 

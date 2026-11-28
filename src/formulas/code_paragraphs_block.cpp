@@ -67,6 +67,15 @@ Element* CodeParagraphsBlock<T>::FromJson(Element* parent, Document* document, c
 }
 
 template<typename T>
+bool CodeParagraphsBlock<T>::AfterFromJson()
+{
+    for (int i = 0; i < elements->Count(); ++i)
+        if (elements->Get(i)->type != ElementType::CODE_PARAGRAPH)
+            return false;
+    return true;
+}
+
+template<typename T>
 void CodeParagraphsBlock<T>::Draw() const
 {
     Element::Draw();
@@ -184,6 +193,8 @@ template<>
 void CodeParagraphsBlock<Assignment>::AddEmptyElement();
 template<>
 bool CodeParagraphsBlock<Assignment>::IsEmpty() const;
+template<>
+bool CodeParagraphsBlock<Assignment>::AfterFromJson();
 
 template<>
 CodeParagraphsBlock<Assignment>::CodeParagraphsBlock(Document* _document, bool add_empty) :
@@ -295,6 +306,15 @@ bool CodeParagraphsBlock<Assignment>::IsEmpty() const
     if (elements->Count() != 1)
         return false;
     return elements->Get(0)->IsEmpty();
+}
+
+template<>
+bool CodeParagraphsBlock<Assignment>::AfterFromJson()
+{
+    for (int i = 0; i < elements->Count(); ++i)
+        if (elements->Get(i)->type != ElementType::CODE_PARAGRAPH_ASSIGNMENT)
+            return false;
+    return true;
 }
 
 template class CodeParagraphsBlock<void>;

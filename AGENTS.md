@@ -414,7 +414,7 @@ Editor and caret methods return a task id, but the editor runs a single thread a
 document.Load("../../test/tests/loops1.yut");
 document.WaitLoad();
 ```
-A `.yut` saved by a debug build is plain (uncompressed) json, so a compacted copy of an existing document (`jq -c '.' doc.yut > test/tests/loops1.yut`) is a valid fixture.
+**Test fixtures are always stored as plain pretty-printed json** (indent 4, UTF-8, `ensure_ascii=false`) — readable, diffable and editable by hand, never gzip-compressed and never single-line compacted. The loader accepts gzip/compact too, but a new fixture must be unrolled: a `.yut` saved by a debug build is already plain pretty json (copy it as is), a release/gzip file goes through `gunzip -c doc.yut | jq '.' > test/tests/loops1.yut` (or `python3 -m json.tool`), and a generated json is written with `json.dump(..., indent=4, ensure_ascii=False)`.
 
 ### Changing config
 Do not mutate `document.config` directly and then call `document.SetConfig(document.config, false)` — `SetConfigTask` compares the passed config with the current `document.config`, so a direct mutation makes the comparison see no change. Instead, copy `document.config` into a local `Config`, modify the copy, and pass it to `SetConfig`.
@@ -461,6 +461,13 @@ AUTO-mode tests and generic derivative tests live in `test/solver_derivative.cpp
 
 ## File formats
 - `.yut` files are gzip-compressed json (not plain text, not a zip archive): `gunzip -c file.yut` shows the json. In release the json is compact, in debug it is pretty printed **and saved uncompressed** (`Document` ctors set `compressed_file = false` under `DEBUG`; `LoadTask` re-enables compression only in release builds).
+
+## Load Robustness
+- A bad document (corrupt json, an unknown `ElementType` id — e.g. saved by a newer/interim build, or a known id whose children have wrong types after an enum shift) must fail the load cleanly with "document not parsed" — never crash, hang, or corrupt memory. Unknown ids already return nullptr through the `create_elements` map (`CreateFromJson`).
+- **Every `AfterFromJson` must validate the child count AND the child types** before the class stores/casts the children: the typed getters (`MiddleShapeFormula::GetFirst/GetShape/GetLast`, `SquareRoot::shape/last`, the integral/iteration row getters, the graph getters) are blind C-style casts — a mismatched type writes through the wrong object layout (e.g. `draw_func` over a `std::map`) and crashes far away at Draw time. Validated so far: `MiddleShapeFormula` ([CODE_ROW, SHAPE, CODE_ROW] — covers Division/Power/Subscript/NthRoot/Equation/Assignment/comparisons/Unit), `SquareRoot`, `Iteration` ([ASSIGNMENT, SHAPE, CODE_ROW, CODE_ROW]), `DefiniteIntegral`/`IndefiniteIntegral` (incl. the CODE_STRING "d"), `EvaluationBarSubscript`, `CodeParagraphsBlock<T>` (children must be the matching CODE_PARAGRAPH type — covers the GraphLine marker loop and the statement machinery), plus the pre-existing Matrix/GraphSurface/GraphHistogram/Limit/Vector checks. A new element with typed children adds its check there.
+- `Equation::AfterFromJson` restores the cached `result` with a `dynamic_cast<ResultRow*>`: an element of a stale type in the right part (old `SYMBOLIC_RESULT` = 43 read as `GRAPH_LINE`) stays in the row as plain content and the re-solve right after the load replaces it with a fresh result — no crash, the document stays usable (fixed after `files36`).
+- Markers: `CodeParagraph::FromJson` falls back to the paragraph default string format when `marker_format_id` resolves to nothing (the `Paragraph::FromJson` pattern), and `Paragraph::Draw`/`Remake` skip the marker when `marker_format` is null or the paragraph has no children.
+- Tests: `DocumentTest.files36` (stale id document loads, re-solves), `files37` (six invalid structures `test/tests/broken_2..7.yut` all fail cleanly).
 
 ## Build
 Projects are built and tested in `build/debug/`. Build with the number of **physical** cores, not `nproc` — `nproc` counts hyperthreads too and `-j` on them makes the build slower and the machine unresponsive. The physical core count is `lscpu -p=Core,Socket | grep -v '^#' | sort -u | wc -l` (16 on the 5950X, where `nproc` says 32):

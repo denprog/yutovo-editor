@@ -85,7 +85,7 @@ bool EvaluationBarSubscript::AfterFromJson()
 {
     if (elements->Count() != 2)
         return false;
-    if (elements->Get(1)->type != ElementType::CODE_PARAGRAPHS_BLOCK_ASSIGNMENT)
+    if (elements->Get(0)->type != ElementType::SHAPE || elements->Get(1)->type != ElementType::CODE_PARAGRAPHS_BLOCK_ASSIGNMENT)
         return false;
     return true;
 }

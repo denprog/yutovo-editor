@@ -3030,7 +3030,7 @@ TEST_F(DocumentTest, files35)
             ASSERT_TRUE(result == IOResult::InputStreamError);
         });
 
-    std::string json =        "{\"string_formats\":[{\"id\":\"e9fe76c1-fdcb-41b4-a64c-b5d5e84eff91\",\"family\":\"Arial\",\"size\":14,\"bold\":false,\"itali" \
+    std::string json = "{\"string_formats\":[{\"id\":\"e9fe76c1-fdcb-41b4-a64c-b5d5e84eff91\",\"family\":\"Arial\",\"size\":14,\"bold\":false,\"itali" \
         "c\":false,\"underline\":false,\"color\":4278190080,\"selection_color\":4294967295},{\"id\":\"89c69148-d1bc-4384-b009-7b7" \
         "52eab898c\",\"family\":\"Courier New\",\"size\":14,\"bold\":false,\"italic\":false,\"underline\":false,\"color\":4278190080,\"" \
         "selection_color\":4294967295}],\"paragraph_formats\":[{\"name\":\"Text body\",\"alignment\":0,\"word_wrap\":1,\"line_spaci" \
@@ -3051,6 +3051,52 @@ TEST_F(DocumentTest, files35)
 
     document.WaitTask(document.LoadJson(json, 0));
     std::this_thread::sleep_for(2000ms);
+}
+
+//Load a document saved with a stale ElementType id
+TEST_F(DocumentTest, files36)
+{
+    Start(600);
+
+    EXPECT_CALL(window_mock, OnLoadResult).WillOnce(
+        [&](const uint task_id, IOResult result, const int document_id)
+        {
+            ASSERT_TRUE(result == IOResult::Success) << (int)result;
+        });
+
+    document.Load("../../test/tests/symbolic_result43.yut");
+    document.WaitLoad();
+    document.WaitSolver();
+    std::this_thread::sleep_for(2s);
+    ASSERT_TRUE(document.ToText() == U"x+(2)/(3)=0.667+x\n(1)/(x)=(1)/(x)") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState({0, 0, 0, 0, 1, 0, 0, 1})) << document.GetEditorState().ToString();
+}
+
+//Load wrong documents
+TEST_F(DocumentTest, files37)
+{
+    Start(600);
+    //broken_2: a code row with an element of unknown type 200
+    //broken_3: a division without children
+    //broken_4: a division with three code strings instead of a row, a shape and a row
+    //broken_5: a power without children
+    //broken_6: a square root with the row and the shape swapped
+    //broken_7: a subscript without children
+    for (int i = 2; i <= 7; ++i)
+    {
+        IOResult res = IOResult::Success;
+        EXPECT_CALL(window_mock, OnLoadResult).WillOnce(
+            [&](const uint task_id, IOResult result, const int document_id)
+            {
+                res = result;
+            });
+
+        document.Load("../../test/tests/broken_" + std::to_string(i) + ".yut");
+        document.WaitLoad();
+        std::this_thread::sleep_for(200ms);
+        ASSERT_TRUE(res == IOResult::InputStreamError) << "broken_" << std::to_string(i) << ": " << (int)res;
+        testing::Mock::VerifyAndClearExpectations(&window_mock);
+    }
 }
 
 }

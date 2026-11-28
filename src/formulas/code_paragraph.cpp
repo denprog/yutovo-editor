@@ -121,6 +121,12 @@ Element* CodeParagraph<T>::FromJson(Element* parent, Document* document, const r
         }
         p->marker_format = document->GetStringFormat(format_id);
     }
+    if (!p->marker.empty() && !p->marker_format)
+    {
+        auto f = p->format->default_string_format;
+        if (f)
+            p->marker_format = document->GetStringFormat(f->family, f->size, f->bold, f->italic, f->underline, f->strikethrough, f->subscript, f->superscript);
+    }
     return p;
 }
 

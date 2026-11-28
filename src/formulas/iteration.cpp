@@ -56,6 +56,9 @@ bool Iteration::AfterFromJson()
 {
     if (elements->Count() != 4)
         return false;
+    if (elements->Get(0)->type != ElementType::ASSIGNMENT || elements->Get(1)->type != ElementType::SHAPE ||
+        elements->Get(2)->type != ElementType::CODE_ROW || elements->Get(3)->type != ElementType::CODE_ROW)
+        return false;
     symbol_str = ToBasicString(std::u32string(1, symbol));
     return true;
 }

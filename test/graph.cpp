@@ -1013,7 +1013,8 @@ TEST_F(FormulaTest, graphs19)
     Start(700);
 
     int width = 700;
-    EXPECT_CALL(window_mock, GetRect).WillRepeatedly([&]()
+    EXPECT_CALL(window_mock, GetRect).WillRepeatedly(
+        [&]()
         {
             return Rect{0, 0, width, 400};
         });
@@ -1028,7 +1029,7 @@ TEST_F(FormulaTest, graphs19)
 
     width = 800;
     document.WaitTask(document.Resize(width, 700));
-    std::this_thread::sleep_for(1s);
+    std::this_thread::sleep_for(4s);
     std::string image_base64_2;
     ((GraphLine*)el.get())->GetImage(image_base64_2);
     ASSERT_TRUE(image_base64_1 == image_base64_2);

@@ -75,6 +75,10 @@ bool DefiniteIntegral::AfterFromJson()
 {
     if (elements->Count() != 6)
         return false;
+    if (elements->Get(0)->type != ElementType::CODE_ROW || elements->Get(1)->type != ElementType::SHAPE ||
+        elements->Get(2)->type != ElementType::CODE_ROW || elements->Get(3)->type != ElementType::CODE_ROW ||
+        elements->Get(4)->type != ElementType::CODE_STRING || elements->Get(5)->type != ElementType::CODE_ROW)
+        return false;
     symbol_str = ToBasicString(std::u32string(1, symbol));
     return true;
 }

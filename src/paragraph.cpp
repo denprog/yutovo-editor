@@ -159,7 +159,7 @@ void Paragraph::Draw() const
         if (document->IsVisible(el->id))
             el->Draw();
     }
-    if (!marker.empty())
+    if (!marker.empty() && marker_format && elements->Count() > 0)
     {
         ElementPtr el = elements->Get(0);
         Rect r = GetAbsoluteRect();
@@ -198,7 +198,7 @@ bool Paragraph::Remake(bool with_elements)
     int indent_after = std::round(format->indent_after * document->config.scale);
     int m = 0;
 
-    if (!marker.empty())
+    if (!marker.empty() && marker_format)
     {
         if (!marker_draw_format)
             marker_draw_format = document->string_formats->GetFormat(marker_format, document->config.scale);

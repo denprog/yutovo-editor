@@ -69,6 +69,8 @@ bool SquareRoot::AfterFromJson()
 {
     if (elements->Count() != 2)
         return false;
+    if (elements->Get(0)->type != ElementType::SHAPE || elements->Get(1)->type != ElementType::CODE_ROW)
+        return false;
     shape = (Shape*)elements->Get(0).get();
     last = (CodeRow<>*)elements->Get(1).get();
     return true;

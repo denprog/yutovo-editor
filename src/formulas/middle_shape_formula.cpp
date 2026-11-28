@@ -41,6 +41,9 @@ bool MiddleShapeFormula::AfterFromJson()
 {
     if (elements->Count() != 3)
         return false;
+    if (elements->Get(0)->type != ElementType::CODE_ROW || elements->Get(1)->type != ElementType::SHAPE ||
+        elements->Get(2)->type != ElementType::CODE_ROW)
+        return false;
     return true;
 }
 
