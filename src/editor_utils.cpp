@@ -535,6 +535,12 @@ std::string ResultTypeToString(const yutovo_solver::ResultType result_type)
         return "SymbolicRational";
 	case yutovo_solver::ResultType::SYMBOLIC_COMPLEX:
 		return "SymbolicComplex";
+	case yutovo_solver::ResultType::VECTOR_REAL:
+        return "VectorReal";
+	case yutovo_solver::ResultType::VECTOR_RATIONAL:
+        return "VectorRational";
+	case yutovo_solver::ResultType::VECTOR_COMPLEX:
+        return "VectorComplex";
 	}
 	return "";
 }
