@@ -151,6 +151,58 @@ bool OpenBracket::Remake(bool with_elements)
         return true;
     }
 
+    //an unclosed bracket limits its height scan to its own group: the scan stops before a close bracket
+    //without its open one inside the group
+    if (close_pos == -1)
+    {
+        close_pos = parent->elements->Count();
+        int round_count = 0;
+        int square_count = 0;
+        int module_count = 0;
+        for (int i = pos + 1; i < close_pos; ++i)
+        {
+            auto el = parent->elements->Get(i);
+            if (el->type == ElementType::OPEN_ROUND_BRACKET)
+                ++round_count;
+            else if (el->type == ElementType::OPEN_SQUARE_BRACKET)
+                ++square_count;
+            else if (el->type == ElementType::OPEN_MODULE_BRACKET)
+                ++module_count;
+            else if (el->type == ElementType::CLOSE_ROUND_BRACKET)
+            {
+                if (round_count == 0)
+                {
+                    close_pos = i;
+                    break;
+                }
+                --round_count;
+            }
+            else if (el->type == ElementType::CLOSE_SQUARE_BRACKET)
+            {
+                if (square_count == 0)
+                {
+                    close_pos = i;
+                    break;
+                }
+                --square_count;
+            }
+            else if (el->type == ElementType::CLOSE_MODULE_BRACKET)
+            {
+                if (module_count == 0)
+                {
+                    close_pos = i;
+                    break;
+                }
+                --module_count;
+            }
+        }
+        if (close_pos == pos + 1)
+        {
+            empty_brace();
+            return true;
+        }
+    }
+
     for (int i = pos + 1; i < close_pos; ++i)
     {
         auto el = parent->elements->Get(i);
@@ -158,7 +210,7 @@ bool OpenBracket::Remake(bool with_elements)
     }
 
     int max_height = 0;
-    for (int i = pos + 1; i < (close_pos == -1 ? parent->elements->Count() : close_pos); ++i)
+    for (int i = pos + 1; i < close_pos; ++i)
     {
         auto el = parent->elements->Get(i);
         if (el->rect.height > max_height)
@@ -330,8 +382,62 @@ bool CloseBracket::Remake(bool with_elements)
         return true;
     }
     
+    //an unclosed bracket limits its height scan to its own group: the scan stops after an open bracket
+    //without its close one inside the group
+    int scope_start = 0;
+    if (open_pos != -1)
+        scope_start = open_pos + 1;
+    else
+    {
+        int round_count = 0;
+        int square_count = 0;
+        int module_count = 0;
+        for (int i = pos - 1; i >= 0; --i)
+        {
+            auto el = parent->elements->Get(i);
+            if (el->type == ElementType::CLOSE_ROUND_BRACKET)
+                ++round_count;
+            else if (el->type == ElementType::CLOSE_SQUARE_BRACKET)
+                ++square_count;
+            else if (el->type == ElementType::CLOSE_MODULE_BRACKET)
+                ++module_count;
+            else if (el->type == ElementType::OPEN_ROUND_BRACKET)
+            {
+                if (round_count == 0)
+                {
+                    scope_start = i + 1;
+                    break;
+                }
+                --round_count;
+            }
+            else if (el->type == ElementType::OPEN_SQUARE_BRACKET)
+            {
+                if (square_count == 0)
+                {
+                    scope_start = i + 1;
+                    break;
+                }
+                --square_count;
+            }
+            else if (el->type == ElementType::OPEN_MODULE_BRACKET)
+            {
+                if (module_count == 0)
+                {
+                    scope_start = i + 1;
+                    break;
+                }
+                --module_count;
+            }
+        }
+        if (scope_start == pos)
+        {
+            empty_brace();
+            return true;
+        }
+    }
+
     int max_height = 0;
-    for (int i = (open_pos == -1 ? 0 : open_pos + 1); i < pos; ++i)
+    for (int i = scope_start; i < pos; ++i)
     {
         auto el = parent->elements->Get(i);
         if (el->rect.height > max_height)

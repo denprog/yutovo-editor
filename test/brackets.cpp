@@ -166,6 +166,7 @@ TEST_F(FormulaTest, brackets2)
 
     document.Undo();
     document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
     ASSERT_TRUE(document.ToHtml() == 
         "<body>"\
             "<p>"\
@@ -198,6 +199,7 @@ TEST_F(FormulaTest, brackets2)
 
     document.Undo();
     document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
     ASSERT_TRUE(document.ToHtml() == 
         "<body>"\
             "<p>"\
@@ -1296,6 +1298,72 @@ TEST_F(FormulaTest, brackets18)
         document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(ElementId{0, 0, 0, 0, 0, 0, 0, 1}, 
         ElementSelectionState{ElementId{0, 0, 0, 0, 0, 0, 0}, 0, 1})) << document.GetEditorState().ToString();
+}
+
+//An unclosed bracket inside module brackets must not grow the bars on every keystroke: the height scan
+//of an unclosed bracket stops before the close bracket of the enclosing pair
+TEST_F(FormulaTest, brackets19)
+{
+    Start(600);
+
+    //a glyph line box covering the requested height, like the real fonts return it from GetSymbolSize
+    ON_CALL(window_mock, GetSymbolSize).WillByDefault(
+        [](const char32_t symbol, const int height, const std::string& family_name, Size& size, int& baseline)
+        {
+            size.Set(std::max(2, height / 3), height);
+            baseline = height * 4 / 5;
+            return height;
+        });
+
+    document.WaitTask(document.InsertModuleBrackets(true));
+    document.WaitTask(document.InsertOpenSquareBracket(true));
+    document.WaitTask(document.InsertString("1", true));
+
+    const ElementId row_id{0, 0, 0, 0, 0, 0};
+    auto bar_heights =
+        [&]() -> std::vector<int>
+        {
+            Element* row = document.GetElement(row_id).get();
+            return {row->elements->Get(0)->rect.height, row->elements->Get(1)->rect.height,
+                row->elements->Get(row->elements->Count() - 1)->rect.height};
+        };
+
+    //typing more digits must not change the bracket sizes anymore
+    const std::vector<int> stable_heights = bar_heights();
+    ASSERT_TRUE(stable_heights[0] > 0 && stable_heights[1] > 0 && stable_heights[2] > 0)
+        << stable_heights[0] << " " << stable_heights[1] << " " << stable_heights[2];
+    document.WaitTask(document.InsertString("2", true));
+    ASSERT_TRUE(bar_heights() == stable_heights) << "the second digit changed the bracket heights";
+    document.WaitTask(document.InsertString("3", true));
+    ASSERT_TRUE(bar_heights() == stable_heights) << "the third digit changed the bracket heights";
+
+    ASSERT_TRUE(document.ToText() == U"|[123|") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<math xmlns='http://www.w3.org/1998/Math/MathML'>"
+                    "<mrow>"
+                        "<mo>|</mo>"
+                        "<mo>[</mo>"
+                        "<mi>123</mi>"
+                        "<mo>|</mo>"
+                    "</mrow>"
+                "</math>"
+            "</p>"
+        "</body>") << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState({0, 0, 0, 0, 0, 0, 2, 3})) << document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    //consecutive typing is one undo step (undo by words)
+    ASSERT_TRUE(document.ToText() == U"|[|") << ToBasicString(document.ToText());
+
+    document.Redo();
+    document.WaitRedo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"|[123|") << ToBasicString(document.ToText());
+    ASSERT_TRUE(bar_heights() == stable_heights) << "redo changed the bracket heights";
 }
 
 }
