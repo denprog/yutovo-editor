@@ -386,6 +386,26 @@ TEST_F(SolverVectorTest, vector_cross1)
     ASSERT_TRUE(document.ToText() == U"cross((1,0,0),(0,1,0))=((0.),(0.),(1.))") << ToBasicString(document.ToText());
 }
 
+//A vector divided by a number typed as a fraction: the editor serializes the operands in extra brackets
+TEST_F(SolverVectorTest, vector_division1)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("6", true);
+    document.InsertComma(true);
+    document.InsertString("8", true);
+    document.InsertCloseRoundBracket(true);
+    document.InsertDivision(true);
+    document.InsertString("2", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertEquation(ResultType::VECTOR_REAL, true));
+    document.WaitSolver();
+    std::this_thread::sleep_for(2s);
+    ASSERT_TRUE(document.ToText() == U"((6,8))/(2)=((3.),(4.))") << ToBasicString(document.ToText());
+}
+
 //A vector variable changes and the dependent equation recomputes
 TEST_F(SolverVectorTest, vector_variables2)
 {
