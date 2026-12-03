@@ -1637,4 +1637,46 @@ TEST_F(FormulaTest, graphs29)
     }
 }
 
+//Graph error messages are translated
+TEST_F(FormulaTest, graphs30)
+{
+    Start(600);
+
+    EXPECT_CALL(window_mock, Translate).WillRepeatedly(
+        [&](ElementId id, const std::u32string& str)
+        {
+            if (str == U"Syntax error")
+                return std::u32string(U"Синтаксическая ошибка");
+            return str;
+        });
+
+    //the message is drawn with the front-end font over the frame picture - the MathGL built-in font has no glyphs beyond ASCII
+    bool error_drawn = false;
+    EXPECT_CALL(window_mock, DrawText).WillRepeatedly(
+        [&](const std::string& text, const StringFormatPtr format, const Rect& rect, const Color color, const Color bg_color, const bool transparent)
+        {
+            if (text == "Синтаксическая ошибка")
+                error_drawn = true;
+        });
+
+    //the empty template solves with a syntax error
+    document.WaitTask(document.InsertGraphLine(true));
+    document.WaitSolver();
+    auto el = document.FindByType(ElementId{0}, ElementType::GRAPH_LINE);
+    GraphLine* graph = (GraphLine*)el.get();
+    //the first arriving result breaks the superseded solve (SOLVER_RESTARTED) - poll for the real error result
+    for (int i = 0; i < 100 && graph->error_str.empty(); ++i)
+        std::this_thread::sleep_for(100ms);
+    ASSERT_TRUE(graph->error_str == "Синтаксическая ошибка") << graph->error_str;
+
+    std::string image_base64;
+    graph->GetImage(image_base64);
+    ASSERT_TRUE(error_drawn) << "the translated error message must be drawn with the front-end font";
+
+    //the async reply path of the web - the translated text is delivered through InsertString into the graph
+    std::string reply = "Ошибка разбора";
+    document.WaitTask(document.InsertString(reply, el->id, false));
+    ASSERT_TRUE(graph->error_str == "Ошибка разбора") << graph->error_str;
+}
+
 }

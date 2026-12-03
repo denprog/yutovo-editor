@@ -3044,13 +3044,22 @@ SetStringTask::SetStringTask(ElementPtr _text, const std::u32string& _str, Eleme
 bool SetStringTask::Execute()
 {
     auto s = document->GetElement(element_id);
-    if (!document->IsString(s))
-        return false;
-    auto* _str = (String*)s.get();
-    _str->translate = false;
-    _str->SetString(str);
-    Remake(s->id, true);
-    return true;
+    if (document->IsString(s))
+    {
+        auto* _str = (String*)s.get();
+        _str->translate = false;
+        _str->SetString(str);
+        Remake(s->id, true);
+        return true;
+    }
+    else if (document->IsGraph(s))
+    {
+        //the reply of an async translation of a graph error message
+        ((Graph*)s.get())->error_str = ToBasicString(str);
+        Remake(s->id, true);
+        return true;
+    }
+    return false;
 }
 
 //SetConfigTask

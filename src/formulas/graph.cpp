@@ -211,6 +211,56 @@ void Graph::GetImage(std::string& image_base64) const
     image_base64 = yutovo::Base64Encode(png);
 }
 
+void Graph::UpdateErrorText()
+{
+    std::string t = last_parser_error_code != yutovo_calculator::ParserExceptionCode::None ? ErrorCodeToString(last_parser_error_code) : 
+        ErrorCodeToString(last_error_code);
+    std::u32string translated = window->Translate(id, ToUtfString(t));
+    error_str = !translated.empty() ? ToBasicString(translated) : t;
+}
+
+//The error message of the frame is drawn with the front-end font over the blitted picture - the MathGL built-in font has no glyphs beyond ASCII
+void Graph::DrawErrorText(const Rect& r)
+{
+    if (error_str.empty())
+        return;
+
+    auto first_string_format =
+        [](auto& self, const Element* el) -> StringFormatPtr
+        {
+            for (int i = 0; i < el->elements->Count(); ++i)
+            {
+                Element* ch = el->elements->Get(i).get();
+                if (ch->type == ElementType::STRING || ch->type == ElementType::CODE_STRING || ch->type == ElementType::LINK)
+                {
+                    StringFormatPtr f = ch->GetStringFormat();
+                    if (f)
+                        return f;
+                }
+                StringFormatPtr f = self(self, ch);
+                if (f)
+                    return f;
+            }
+            return nullptr;
+        };
+
+    StringFormatPtr base = first_string_format(first_string_format, this);
+    if (!base)
+        return;
+    StringFormatPtr format = document->string_formats->GetFormat(base, document->config.scale);
+    std::u32string text = ToUtfString(error_str);
+    Size s = window->GetTextSize(text, format);
+    //shrink the font so the message stays inside a small frame - the front-end DrawText is not clipped by the frame rect
+    double fit = std::min(1., std::min((double)(r.width - 8) / std::max(1, s.width), (double)(r.height - 8) / std::max(1, s.height)));
+    if (fit > 0. && fit < 1.)
+    {
+        format = document->string_formats->GetFormat(base, document->config.scale * (float)fit);
+        s = window->GetTextSize(text, format);
+    }
+    Rect text_rect(r.left + (r.width - s.width) / 2, r.top + (r.height - s.height) / 2, s.width, s.height);
+    window->DrawText(error_str, format, text_rect, format->text_color, Color::White(), true);
+}
+
 void Graph::SetNumber(const double num, CodeRow<>* el)
 {
     bool b = document->caret->IsInsideElement(el->id);
@@ -368,20 +418,17 @@ void GraphLine::Init()
             else
                 graph.SetPenDelta(1.);
 
+            bool error_state = last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR && last_error_code != yutovo_solver::ErrorCode::OK && !moving;
             if (solving && !moving)
             {
                 graph.SetRanges(-1, 1, -1, 1);
                 graph.SetFontSize(level + 1);
                 graph.Puts(mglPoint(0, 0), "~");
             }
-            else if (last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR && last_error_code != yutovo_solver::ErrorCode::OK && !moving)
+            else if (error_state)
             {
+                //the message is drawn over the blitted picture after the tail - the MathGL built-in font has no glyphs beyond ASCII
                 graph.SetRanges(-1, 1, -1, 1);
-                graph.SetFontSize(level + 1);
-                if (last_parser_error_code != yutovo_calculator::ParserExceptionCode::None)
-                    graph.Puts(mglPoint(0, 0), ErrorCodeToString(last_parser_error_code).c_str());
-                else
-                    graph.Puts(mglPoint(0, 0), ErrorCodeToString(last_error_code).c_str());
             }
             else
             {
@@ -412,6 +459,8 @@ void GraphLine::Init()
             const unsigned char* picture = graph.GetRGBA();
             std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
             window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            if (error_state)
+                DrawErrorText(r);
         };
 }
 
@@ -651,6 +700,7 @@ void GraphLine::PutResult(Result& result)
         //put error message
         size_t i = std::distance(plots.begin(), it);
         last_parser_error_code = result.error.parser_error_code;
+        UpdateErrorText();
         if (i < last_expressions.size())
         {
             ElementId err_id = last_expressions[i].GetElement(result.error.pos, result.error.size);
@@ -939,6 +989,7 @@ void GraphSurface::Init()
             else
                 graph.SetPenDelta(1.);
 
+            bool error_state = last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR && last_error_code != yutovo_solver::ErrorCode::OK && !moving;
             if (solving && !moving)
             {
                 graph.Rotate(0, 0);
@@ -946,15 +997,11 @@ void GraphSurface::Init()
                 graph.SetFontSize(level + 1);
                 graph.Puts(mglPoint(0, 0), "~");
             }
-            else if (last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR && last_error_code != yutovo_solver::ErrorCode::OK && !moving)
+            else if (error_state)
             {
+                //the message is drawn over the blitted picture after the tail - the MathGL built-in font has no glyphs beyond ASCII
                 graph.Rotate(0, 0);
                 graph.SetRanges(-1, 1, -1, 1);
-                graph.SetFontSize(level + 1);
-                if (last_parser_error_code != yutovo_calculator::ParserExceptionCode::None)
-                    graph.Puts(mglPoint(0, 0), ErrorCodeToString(last_parser_error_code).c_str());
-                else
-                    graph.Puts(mglPoint(0, 0), ErrorCodeToString(last_error_code).c_str());
             }
             else
             {
@@ -1030,6 +1077,8 @@ void GraphSurface::Init()
             const unsigned char* picture = graph.GetRGBA();
             std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
             window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            if (error_state)
+                DrawErrorText(r);
         };
 }
 
@@ -1399,6 +1448,7 @@ void GraphSurface::PutResult(Result& result)
         //put error message
         size_t i = std::distance(plots.begin(), it);
         last_parser_error_code = result.error.parser_error_code;
+        UpdateErrorText();
         if (i < last_expressions.size())
         {
             ElementId err_id = last_expressions[i].GetElement(result.error.pos, result.error.size);
@@ -1737,20 +1787,17 @@ void GraphHistogram::Init()
             else
                 graph.SetPenDelta(1.);
 
+            bool error_state = last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR && last_error_code != yutovo_solver::ErrorCode::OK && !moving;
             if (solving && !moving)
             {
                 graph.SetRanges(-1, 1, -1, 1);
                 graph.SetFontSize(level + 1);
                 graph.Puts(mglPoint(0, 0), "~");
             }
-            else if (last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR && last_error_code != yutovo_solver::ErrorCode::OK && !moving)
+            else if (error_state)
             {
+                //the message is drawn over the blitted picture after the tail - the MathGL built-in font has no glyphs beyond ASCII
                 graph.SetRanges(-1, 1, -1, 1);
-                graph.SetFontSize(level + 1);
-                if (last_parser_error_code != yutovo_calculator::ParserExceptionCode::None)
-                    graph.Puts(mglPoint(0, 0), ErrorCodeToString(last_parser_error_code).c_str());
-                else
-                    graph.Puts(mglPoint(0, 0), ErrorCodeToString(last_error_code).c_str());
             }
             else
             {
@@ -1815,6 +1862,8 @@ void GraphHistogram::Init()
             const unsigned char* picture = graph.GetRGBA();
             std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
             window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            if (error_state)
+                DrawErrorText(r);
         };
 }
 
@@ -2006,6 +2055,7 @@ void GraphHistogram::PutResult(Result& result)
         //put error message
         size_t i = std::distance(plots.begin(), it);
         last_parser_error_code = result.error.parser_error_code;
+        UpdateErrorText();
         if (i < last_expressions.size())
         {
             ElementId err_id = last_expressions[i].GetElement(result.error.pos, result.error.size);

@@ -51,6 +51,10 @@ public:
 
     virtual void PutResult(Result& result) {}
 
+    void UpdateErrorText();
+
+    void DrawErrorText(const Rect& r);
+
     virtual void GetPlotFormat(const int pos, PlotFormat& format) {}
     virtual void GetPlotFormat(PlotFormat& format) {}
     virtual void SetPlotFormat(const PlotFormat& format) {}
@@ -64,6 +68,7 @@ public:
     Dependencies dependencies;
     yutovo_solver::ErrorCode last_error_code = yutovo_solver::ErrorCode::OK;
     yutovo_calculator::ParserExceptionCode last_parser_error_code = yutovo_calculator::ParserExceptionCode::None;
+    std::string error_str;
     GraphFormat format;
     std::vector<ParserString> last_expressions;
 
