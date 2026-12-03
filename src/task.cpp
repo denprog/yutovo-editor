@@ -1658,9 +1658,16 @@ bool SaveTask::Execute()
         document->config.ToJson(config, alloc);
         json.AddMember("config", config, alloc);
 
-        //add string formats
+        document->saving = true;
+        EditorState c_s = document->GetEditorState();
+
+        auto _text = text->Clone();
+        _text->MakePlain();
+
+        //add string formats - the used set is collected from the cloned tree serialized below, not from the live document
+        //whose rebuilt solver results can reference formats the saved text never mentions
         rapidjson::Value string_formats(rapidjson::kArrayType);
-        document->SaveStringFormats(string_formats, alloc);
+        document->SaveStringFormats(string_formats, alloc, _text);
         json.AddMember("string_formats", string_formats, alloc);
 
         //add paragraph formats
@@ -1668,12 +1675,7 @@ bool SaveTask::Execute()
         document->paragraph_formats->ToJson(paragraph_formats, alloc);
         json.AddMember("paragraph_formats", paragraph_formats, alloc);
 
-        document->saving = true;
         rapidjson::Value t(rapidjson::kObjectType);
-        EditorState c_s = document->GetEditorState();
-
-        auto _text = text->Clone();
-        _text->MakePlain();
         _text->ToJson(t, alloc);
         json.AddMember("text", t, alloc);
         document->saving = false;

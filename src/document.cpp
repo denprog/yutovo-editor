@@ -23,6 +23,7 @@
 #include "formulas/nth_root.h"
 #include "formulas/square_root.h"
 #include "formulas/equation.h"
+#include "formulas/result.h"
 #include "formulas/brackets.h"
 #include "formulas/assignment.h"
 #include "formulas/unit.h"
@@ -3833,14 +3834,17 @@ StringFormatPtr Document::GetStringFormat(const boost::uuids::uuid& id)
     return string_formats->GetFormat(id);
 }
 
-void Document::SaveStringFormats(rapidjson::Value& value, rapidjson::Document::AllocatorType& alloc)
+void Document::SaveStringFormats(rapidjson::Value& value, rapidjson::Document::AllocatorType& alloc, const Element* root)
 {
     std::lock_guard<std::recursive_mutex> lock(edit_mutex);
-    //save only the formats used by the elements and the paragraph styles, not the transient ones collected in the editor
+    //save only the formats used by the tree that is being serialized
     std::set<StringFormatPtr> used;
-    std::function<void(const ElementPtr&)> collect =
-        [&](const ElementPtr& el)
+    std::function<void(const Element*)> collect =
+        [&](const Element* el)
         {
+            //result rows save without children - they are recomputed on load, so the formats of their built strings stay out
+            if (dynamic_cast<const ResultRow*>(el))
+                return;
             if (el->type == ElementType::STRING || el->type == ElementType::CODE_STRING || el->type == ElementType::LINK)
             {
                 auto f = el->GetStringFormat();
@@ -3849,21 +3853,20 @@ void Document::SaveStringFormats(rapidjson::Value& value, rapidjson::Document::A
             }
             else
             {
-                if (el->type == ElementType::PARAGRAPH && !((Paragraph*)el.get())->marker.empty() && ((Paragraph*)el.get())->marker_format)
-                    used.insert(((Paragraph*)el.get())->marker_format);
+                if (el->type == ElementType::PARAGRAPH || el->type == ElementType::CODE_PARAGRAPH)
+                {
+                    const Paragraph* p = (const Paragraph*)el;
+                    if (!p->marker.empty() && p->marker_format)
+                        used.insert(p->marker_format);
+                    if (p->format && p->format->default_string_format)
+                        used.insert(p->format->default_string_format);
+                }
                 for (int i = 0; i < el->elements->Count(); ++i)
-                    collect(el->elements->Get(i));
+                    collect(el->elements->Get(i).get());
             }
         };
-    if (text)
-        collect(text);
-    std::vector<ParagraphFormatPtr> formats;
-    paragraph_formats->GetFormats(formats);
-    for (auto& f : formats)
-    {
-        if (f->default_string_format)
-            used.insert(f->default_string_format);
-    }
+    if (root)
+        collect(root);
     string_formats->ToJson(value, alloc, used);
 }
 

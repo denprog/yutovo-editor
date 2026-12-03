@@ -3099,4 +3099,168 @@ TEST_F(DocumentTest, files37)
     }
 }
 
+//Saving writes only the string formats used by the document - the formats of the unused paragraph styles and the transient current format stay out
+TEST_F(DocumentTest, files38)
+{
+    Start(600);
+
+    EXPECT_CALL(window_mock, GetTextSize).WillRepeatedly(
+        [&](const std::u32string& text, const StringFormatPtr format)
+        {
+            return GetTextSizeMock(text, format);
+        });
+
+    EXPECT_CALL(window_mock, OnSaveResult).Times(2).WillRepeatedly(
+        [&](const uint task_id, IOResult result, const int document_id)
+        {
+            ASSERT_TRUE(result == IOResult::Success);
+        });
+
+    document.compressed_file = false;
+    document.WaitTask(document.InsertString("Text", true));
+    //the changed current format is not used by any string - it must not be saved either
+    document.SetFontSize(22);
+    document.WaitTask(document.Save("files38.yut"));
+    std::this_thread::sleep_for(200ms);
+
+    {
+        std::ifstream file("files38.yut");
+        std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        file.close();
+        rapidjson::Document json;
+        json.Parse(content.c_str());
+        ASSERT_FALSE(json.HasParseError()) << content;
+        ASSERT_TRUE(json.IsObject() && json.HasMember("string_formats") && json["string_formats"].IsArray()) << content;
+        //the only saved format is the one of the paragraph and its string - not the defaults of the 7 unused styles
+        ASSERT_TRUE(json["string_formats"].Size() == 1) << content;
+        const auto& format = json["string_formats"][0];
+        ASSERT_TRUE(format.HasMember("family") && format["family"].IsString() &&
+            std::string(format["family"].GetString()) == "Arial") << content;
+        ASSERT_TRUE(format.HasMember("size") && format["size"].IsUint() && format["size"].GetUint() == 14) << content;
+    }
+
+    //the format set of the loaded document saves the same single format
+    document.Load("files38.yut");
+    document.WaitLoad();
+    std::this_thread::sleep_for(400ms);
+    document.WaitTask(document.Save("files38.yut"));
+    std::this_thread::sleep_for(200ms);
+
+    {
+        std::ifstream file("files38.yut");
+        std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        file.close();
+        rapidjson::Document json;
+        json.Parse(content.c_str());
+        ASSERT_FALSE(json.HasParseError()) << content;
+        ASSERT_TRUE(json.IsObject() && json.HasMember("string_formats") && json["string_formats"].IsArray()) << content;
+        ASSERT_TRUE(json["string_formats"].Size() == 1) << content;
+    }
+
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">Text</span>"\
+            "</p>"\
+        "</body>") <<
+        document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 4)) << document.GetEditorState().ToString();
+}
+
+//Saving keeps only the string formats referenced by the saved document: a solved equation rebuilds its result strings on load
+//with the predefined registry formats, and a following save must not add such a format - nothing in the saved text references it
+TEST_F(DocumentTest, files39)
+{
+    Start(600);
+
+    EXPECT_CALL(window_mock, GetTextSize).WillRepeatedly(
+        [&](const std::u32string& text, const StringFormatPtr format)
+        {
+            return GetTextSizeMock(text, format);
+        });
+
+    EXPECT_CALL(window_mock, OnSaveResult).Times(2).WillRepeatedly(
+        [&](const uint task_id, IOResult result, const int document_id)
+        {
+            ASSERT_TRUE(result == IOResult::Success);
+        });
+
+    //collect the format ids referenced by the saved text and the defaults of the styles its paragraphs follow
+    std::function<void(const rapidjson::Value&, std::set<std::string>&, const std::map<std::string, std::string>&)> collect_allowed =
+        [&](const rapidjson::Value& el, std::set<std::string>& allowed, const std::map<std::string, std::string>& style_defaults)
+        {
+            if (!el.IsObject())
+                return;
+            if (el.HasMember("format_id") && el["format_id"].IsString())
+                allowed.insert(el["format_id"].GetString());
+            if (el.HasMember("marker_format_id") && el["marker_format_id"].IsString())
+                allowed.insert(el["marker_format_id"].GetString());
+            if (el.HasMember("format_name") && el["format_name"].IsString())
+            {
+                auto it = style_defaults.find(el["format_name"].GetString());
+                if (it != style_defaults.end())
+                    allowed.insert(it->second);
+            }
+            if (el.HasMember("elements") && el["elements"].IsArray())
+            {
+                for (const auto& element : el["elements"].GetArray())
+                    collect_allowed(element, allowed, style_defaults);
+            }
+        };
+
+    auto check_formats =
+        [&](const std::string& filename)
+        {
+            std::ifstream file(filename);
+            std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+            file.close();
+            rapidjson::Document json;
+            json.Parse(content.c_str());
+            ASSERT_FALSE(json.HasParseError()) << content;
+
+            std::map<std::string, std::string> style_defaults;
+            for (const auto& p : json["paragraph_formats"].GetArray())
+                style_defaults[p["name"].GetString()] = p["default_string_format"].GetString();
+            std::set<std::string> allowed;
+            collect_allowed(json["text"], allowed, style_defaults);
+
+            std::set<std::string> saved;
+            for (const auto& s : json["string_formats"].GetArray())
+                saved.insert(s["id"].GetString());
+
+            //every saved format is referenced by the saved document
+            for (const auto& id : saved)
+                ASSERT_TRUE(allowed.find(id) != allowed.end()) << "unused string format " << id << " saved\n" << content;
+            //and every referenced format is saved
+            for (const auto& id : allowed)
+                ASSERT_TRUE(saved.find(id) != saved.end()) << "missing string format " << id << "\n" << content;
+        };
+
+    document.compressed_file = false;
+    document.InsertCode(false, true);
+    document.InsertString("2", true);
+    document.InsertPlus(true);
+    document.InsertString("3", true);
+    document.WaitTask(document.InsertEquation(ResultType::AUTO, true));
+    document.WaitSolver();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"2+3=5.") << ToBasicString(document.ToText());
+
+    //the first save - the solved result rows are not serialized, their rebuilt strings' formats stay out
+    document.WaitTask(document.Save("files39.yut"));
+    std::this_thread::sleep_for(200ms);
+    check_formats("files39.yut");
+
+    //load and re-solve: the results are rebuilt with the predefined registry formats, saving them must not add a new unused format
+    document.Load("files39.yut");
+    document.WaitLoad();
+    document.WaitSolver();
+    std::this_thread::sleep_for(400ms);
+    ASSERT_TRUE(document.ToText() == U"2+3=5.") << ToBasicString(document.ToText());
+
+    document.WaitTask(document.Save("files39.yut"));
+    std::this_thread::sleep_for(200ms);
+    check_formats("files39.yut");
+}
+
 }

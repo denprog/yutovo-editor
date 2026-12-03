@@ -308,7 +308,7 @@ public:
     StringFormatPtr GetStringFormat(const std::string& family, uint size, bool bold, bool italic, bool underline, bool strikethrough, 
         bool subscript, bool superscript, Color text_color, Color text_bg_color, Color text_bg_selection_color);
     StringFormatPtr GetStringFormat(const boost::uuids::uuid& id);
-    void SaveStringFormats(rapidjson::Value& value, rapidjson::Document::AllocatorType& alloc);
+    void SaveStringFormats(rapidjson::Value& value, rapidjson::Document::AllocatorType& alloc, const Element* root);
     void SaveStringFormats(rapidjson::Value& value, rapidjson::Document::AllocatorType& alloc, const std::vector<ElementPtr>& elements);
     bool LoadStringFormats(const rapidjson::Value::ConstArray& value, rapidjson::Document::AllocatorType& alloc);
 

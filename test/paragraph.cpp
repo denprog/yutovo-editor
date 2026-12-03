@@ -4912,7 +4912,7 @@ TEST_F(ParagraphTest, string_format4)
     ASSERT_TRUE(json.find("\"size\": 0") == std::string::npos) << json;
     ASSERT_TRUE(json.find("\"size\": 20") == std::string::npos) << json;
     ASSERT_TRUE(json.find("\"family\": \"Arial\"") != std::string::npos) << json;
-    ASSERT_TRUE(json.find("\"family\": \"Courier New\"") != std::string::npos) << json; //the Monospace style default
+    ASSERT_TRUE(json.find("\"family\": \"Courier New\"") == std::string::npos) << json; //the unused Monospace style default stays out of the file
 
     document.SetFontSize(20); //the current format again - saving has refreshed it from the caret position
     document.WaitTask(document.InsertString("!", true)); //now the size 20 format is used by the string
