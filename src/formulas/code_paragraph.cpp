@@ -131,6 +131,15 @@ Element* CodeParagraph<T>::FromJson(Element* parent, Document* document, const r
 }
 
 template<typename T>
+bool CodeParagraph<T>::AfterFromJson()
+{
+    for (int i = 0; i < elements->Count(); ++i)
+        if (elements->Get(i)->type != ElementType::CODE_ROW)
+            return false;
+    return true;
+}
+
+template<typename T>
 void CodeParagraph<T>::AddEmptyElement()
 {
     AddElement(ElementPtr(new CodeRow<>(this, true)));
@@ -227,6 +236,9 @@ bool CodeParagraph<T>::DeleteElements(bool left, bool with_undo, ElementId& chan
 //Explicit specializations for Assignment
 
 template<>
+bool CodeParagraph<Assignment>::AfterFromJson();
+
+template<>
 void CodeParagraph<Assignment>::AddEmptyElement();
 
 template<>
@@ -285,6 +297,15 @@ template<>
 bool CodeParagraph<Assignment>::AfterInsert(bool with_undo)
 {
     return false;
+}
+
+template<>
+bool CodeParagraph<Assignment>::AfterFromJson()
+{
+    for (int i = 0; i < elements->Count(); ++i)
+        if (elements->Get(i)->type != ElementType::CODE_ROW_ASSIGNMENT)
+            return false;
+    return true;
 }
 
 template<>

@@ -29,6 +29,8 @@ public:
     virtual void ToJson(rapidjson::Value& value, rapidjson::Document::AllocatorType& alloc);
     static Element* FromJson(Element* parent, Document* document, const rapidjson::Value::ConstObject& value, rapidjson::Document::AllocatorType& alloc);
 
+    virtual bool AfterFromJson();
+
     virtual void Normalize();
 
     virtual void AddEmptyElement();

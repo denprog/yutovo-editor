@@ -3082,7 +3082,8 @@ TEST_F(DocumentTest, files37)
     //broken_5: a power without children
     //broken_6: a square root with the row and the shape swapped
     //broken_7: a subscript without children
-    for (int i = 2; i <= 7; ++i)
+    //broken_8: an equation directly inside a code paragraph instead of a code row
+    for (int i = 2; i <= 8; ++i)
     {
         IOResult res = IOResult::Success;
         EXPECT_CALL(window_mock, OnLoadResult).WillOnce(
