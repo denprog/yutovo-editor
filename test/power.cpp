@@ -1234,4 +1234,46 @@ TEST_F(FormulaTest, power24)
     ASSERT_TRUE(document.ToText() == U"abpow(cd,)ef") << ToBasicString(document.ToText());
 }
 
+//A nested power inserted into a power exponent: the empty placeholders of both levels already carry the reduced
+//sizes (a fresh formula clone used to keep the unreduced base size of its base row until text was typed)
+TEST_F(FormulaTest, power25)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertString("x", true));
+    ElementId reference_id = document.GetEditorState().caret_state.id;
+    reference_id.pop_back(); //drop the caret position component - the id of the string itself
+    String* reference_el = (String*)document.GetElement(reference_id).get();
+    ASSERT_TRUE(reference_el != nullptr);
+    //hold the interned format, not the element: the power consumes and destroys the string it wraps
+    StringFormatPtr reference = reference_el->format;
+
+    document.InsertPower(true); //the caret goes into the exponent of the outer power
+    document.WaitTask(document.InsertPower(true)); //a nested power inside the exponent
+    Element* inner = document.FindParent(document.GetEditorState().caret_state.id, ElementType::POWER).get();
+    ASSERT_TRUE(inner != nullptr);
+    ASSERT_TRUE(inner->level == 2) << (int)inner->level;
+
+    //the inner base row placeholder: level 2, one size step below the base font
+    String* base_placeholder = (String*)inner->elements->Get(0)->elements->Get(0).get();
+    ASSERT_TRUE(base_placeholder->type == ElementType::CODE_STRING);
+    ASSERT_TRUE(base_placeholder->level == 2) << (int)base_placeholder->level;
+    ASSERT_TRUE(base_placeholder->format->size == reference->size - 2)
+        << base_placeholder->format->size << " != " << reference->size - 2;
+
+    //the inner exponent placeholder: level 3, two size steps below the base font
+    String* exponent_placeholder = (String*)inner->elements->Get(2)->elements->Get(0).get();
+    ASSERT_TRUE(exponent_placeholder->type == ElementType::CODE_STRING);
+    ASSERT_TRUE(exponent_placeholder->level == 3) << (int)exponent_placeholder->level;
+    ASSERT_TRUE(exponent_placeholder->format->size == reference->size - 4)
+        << exponent_placeholder->format->size << " != " << reference->size - 4;
+
+    //typed text keeps the same sizes
+    document.WaitTask(document.InsertString("y", true));
+    ASSERT_TRUE(base_placeholder->format->size == reference->size - 2)
+        << base_placeholder->format->size << " != " << reference->size - 2;
+    ASSERT_TRUE(base_placeholder->ToText() == U"y") << ToBasicString(base_placeholder->ToText());
+}
+
 }

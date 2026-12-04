@@ -458,18 +458,6 @@ bool Matrix::DeleteElements(bool left, bool with_undo, ElementId& changed_elemen
     return false;
 }
 
-void Matrix::UpdateLevel(uint8_t _level)
-{
-    Formula::UpdateLevel(_level);
-    if (_level >= MAX_LEVEL)
-        return;
-    for (uint r = 0; r < rows; ++r)
-    {
-        for (uint c = 0; c < columns; ++c)
-            GetCell(r, c)->UpdateLevel(_level + 1);
-    }
-}
-
 bool Matrix::AfterInsert(bool with_undo)
 {
     if (!caret)

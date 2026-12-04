@@ -2513,7 +2513,13 @@ void Document::UpdateFormats()
         current_string_format = string_formats->GetFormat(f);
         window->OnFormatChanged(MakeEditorState());
         if (FindCodeBlock(c.id) != 0)
-            ChangeCurrentFormulaFormat(current_string_format);
+        {
+            //restore the base size of the element
+            ElementPtr str = GetElement(c.id);
+            if (str && IsString(str) && str->level > 1)
+                f.size += (str->level - 1) * 2;
+            ChangeCurrentFormulaFormat(string_formats->GetFormat(f));
+        }
     }
     ParagraphFormat p;
     if (GetParagraphFormat(c.id, p))

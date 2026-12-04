@@ -1588,5 +1588,76 @@ TEST_F(TextBlockTest, text_block21)
         ElementSelectionState{{0, 1, 0, 0, 0, 0, 0}, 2, 11})) << document.GetEditorState().ToString();
 }
 
+//The values inside a determinant and a matrix placed in a text block are rendered with the font of the parent element
+TEST_F(TextBlockTest, text_block22)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(true));
+    document.WaitTask(document.InsertString("a", true));
+    ElementId reference_id = document.GetEditorState().caret_state.id;
+    reference_id.pop_back(); //drop the caret position component - the id of the string itself
+    String* reference_el = (String*)document.GetElement(reference_id).get();
+    ASSERT_TRUE(reference_el != nullptr);
+    //hold the interned format, not the element: later edits consume and destroy string elements
+    StringFormatPtr reference = reference_el->format;
+
+    document.WaitTask(document.InsertDeterminant(true, 2, 2));
+    Element* determinant = document.FindParent(document.GetEditorState().caret_state.id, ElementType::DETERMINANT).get();
+    document.InsertString("5", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertString("6", true));
+    ASSERT_TRUE(determinant != nullptr);
+    ASSERT_TRUE(determinant->level == 1) << (int)determinant->level;
+    CheckMatrixValuesFormat(determinant, reference);
+
+    //leave the determinant and place a matrix after it in the same row
+    document.WaitTask(document.MoveCaretRight(false));
+    document.WaitTask(document.InsertMatrix(true, 2, 2));
+    Element* matrix = document.FindParent(document.GetEditorState().caret_state.id, ElementType::MATRIX).get();
+    document.InsertString("1", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertString("2", true));
+    ASSERT_TRUE(matrix != nullptr);
+    ASSERT_TRUE(matrix->level == 1) << (int)matrix->level;
+    CheckMatrixValuesFormat(matrix, reference);
 }
 
+//A determinant inserted after filling another determinant in a text block inside a code block keeps the font of the parent element
+TEST_F(TextBlockTest, text_block23)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertTextBlock(true));
+    document.WaitTask(document.InsertString("a", true));
+    ElementId reference_id = document.GetEditorState().caret_state.id;
+    reference_id.pop_back(); //drop the caret position component - the id of the string itself
+    String* reference_el = (String*)document.GetElement(reference_id).get();
+    ASSERT_TRUE(reference_el != nullptr);
+    //hold the interned format, not the element: later edits consume and destroy string elements
+    StringFormatPtr reference = reference_el->format;
+
+    document.WaitTask(document.InsertDeterminant(true, 2, 2));
+    Element* first = document.FindParent(document.GetEditorState().caret_state.id, ElementType::DETERMINANT).get();
+    document.InsertString("5", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertString("6", true));
+    CheckMatrixValuesFormat(first, reference);
+
+    //leave the determinant and insert a second one into the same text block
+    document.WaitTask(document.MoveCaretRight(false));
+    document.WaitTask(document.InsertDeterminant(true, 2, 2));
+    Element* second = document.FindParent(document.GetEditorState().caret_state.id, ElementType::DETERMINANT).get();
+    document.InsertString("7", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertString("8", true));
+    ASSERT_TRUE(second != nullptr);
+    ASSERT_TRUE(second != first);
+    ASSERT_TRUE(second->level == 1) << (int)second->level;
+    ASSERT_TRUE(*second->GetStringFormat() == *reference)
+        << "formula format size " << second->GetStringFormat()->size << ", reference size " << reference->size;
+    CheckMatrixValuesFormat(second, reference);
+}
+
+}

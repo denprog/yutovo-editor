@@ -51,8 +51,6 @@ public:
 
     virtual bool DeleteElements(bool left, bool with_undo, ElementId& changed_element);
 
-    virtual void UpdateLevel(uint8_t _level);
-
     virtual bool AfterInsert(bool with_undo);
 
     virtual std::string ToHtml() const;

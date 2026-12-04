@@ -83,6 +83,34 @@ void DocumentTest::GetImageData(QImage& image, std::vector<unsigned char>& data)
     data = std::vector<unsigned char>(arr.begin(), arr.end());
 }
 
+void DocumentTest::CheckMatrixValuesFormat(Element* matrix, const StringFormatPtr reference)
+{
+    ASSERT_TRUE(matrix != nullptr);
+    ASSERT_TRUE(matrix->type == ElementType::MATRIX || matrix->type == ElementType::DETERMINANT) << (int)matrix->type;
+    ASSERT_TRUE(reference != nullptr);
+    for (int i = 0; i < matrix->elements->Count(); ++i)
+    {
+        Element* cell = matrix->elements->Get(i).get();
+        if (cell->type != ElementType::CODE_ROW)
+            continue; //the bracket shapes
+        ASSERT_TRUE(cell->level == matrix->level) << "cell " << i << " level " << (int)cell->level << ", matrix level " << (int)matrix->level;
+        for (int j = 0; j < cell->elements->Count(); ++j)
+        {
+            Element* str = cell->elements->Get(j).get();
+            if (str->type == ElementType::MATRIX || str->type == ElementType::DETERMINANT)
+            {
+                CheckMatrixValuesFormat(str, reference); //a matrix nested into a cell is a value too
+                continue;
+            }
+            ASSERT_TRUE(str->type == ElementType::CODE_STRING) << "cell " << i << " child " << j << " type " << (int)str->type;
+            String* s = (String*)str;
+            ASSERT_TRUE(s->format != nullptr) << "cell " << i << " child " << j;
+            ASSERT_TRUE(*s->format == *reference) << "cell " << i << " child " << j << ": size " << s->format->size << ", reference size " << 
+                reference->size;
+        }
+    }
+}
+
 //FormulaTest
 
 void FormulaTest::MoveToDenominatorVariable()

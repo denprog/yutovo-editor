@@ -948,16 +948,23 @@ void String::UpdateLevel(uint8_t _level)
 {
     if (level == _level)
         return;
+    const uint8_t old_level = level;
     level = _level;
-    if (!parent || !parent->parent)
-        return;
     auto* p = parent;
     while (p && (p->level != 1 || p->type == ElementType::CODE_ROW))
         p = p->parent;
-    if (!p)
-        return;
-    auto f = p->GetStringFormat();
-    int s = f->size - (level - p->level) * 2;
+    auto f = p ? p->GetStringFormat() : StringFormatPtr();
+
+    int s;
+    if (f)
+        s = f->size - (_level - p->level) * 2;
+    else
+    {
+        //the element is detached from the tree - the level 1 reference format is unreachable, shift the size relative to the own level
+        if (!format)
+            return;
+        s = (int)format->size - (int)(_level - old_level) * 2;
+    }
     if (s < 8)
         s = 8;
     format = document->GetStringFormat(format->family, s, format->bold, format->italic, format->underline, 

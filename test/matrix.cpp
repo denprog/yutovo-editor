@@ -398,7 +398,7 @@ TEST_F(FormulaTest, matrix11)
     ASSERT_TRUE(!document.HasErrorMarks({0})) << ToBasicString(document.ToText()) << " marks: " << ErrorMarks();
 }
 
-//The cells get a deeper level than the matrix
+//The cells stay at the matrix level - the values are rendered with the font of the parent element
 TEST_F(FormulaTest, matrix12)
 {
     Start(600);
@@ -409,7 +409,7 @@ TEST_F(FormulaTest, matrix12)
     for (uint i = 1; i <= 4; ++i)
     {
         Element* cell = document.GetElement(GetChild(matrix_id, i)).get();
-        ASSERT_TRUE(cell->level == 2) << (int)cell->level;
+        ASSERT_TRUE(cell->level == matrix->level) << (int)cell->level;
     }
 }
 
@@ -454,7 +454,6 @@ TEST_F(FormulaTest, matrix13)
     Element* el = document.GetElement(matrix_id).get();
     ASSERT_TRUE(el != nullptr && el->type == ElementType::DETERMINANT) << (int)(el ? el->type : ElementType::NONE);
 }
-
 
 //Vertical moves in a matrix with empty cells keep the column of the current cell
 TEST_F(FormulaTest, matrix14)
@@ -659,6 +658,151 @@ TEST_F(FormulaTest, matrix19)
     document.WaitTask(document.MoveCaretLeft(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == last_cell_end)
         << document.GetEditorState().ToString() << " != " << last_cell_end;
+}
+
+//The values inside a matrix and a determinant are rendered with the font of the parent element
+TEST_F(FormulaTest, matrix20)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertMatrix(true, 2, 2));
+    Element* matrix = document.GetElement(matrix_id).get();
+    document.InsertString("1", true);
+    document.MoveCaretRight(false);
+    document.InsertString("2", true);
+    document.MoveCaretRight(false);
+    document.InsertString("3", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertString("4", true));
+
+    //leave the matrix and type a plain string in the same row - the reference font of the parent element
+    document.WaitTask(document.MoveCaretRight(false));
+    document.WaitTask(document.InsertString("x", true));
+    ElementId reference_id = document.GetEditorState().caret_state.id;
+    reference_id.pop_back(); //drop the caret position component - the id of the string itself
+    String* reference_el = (String*)document.GetElement(reference_id).get();
+    ASSERT_TRUE(reference_el != nullptr);
+    //hold the interned format, not the element: later edits consume and destroy string elements
+    StringFormatPtr reference = reference_el->format;
+    CheckMatrixValuesFormat(matrix, reference);
+
+    //a determinant in the next paragraph of the same code block
+    document.InsertParagraph(true);
+    document.WaitTask(document.InsertDeterminant(true, 2, 2));
+    Element* determinant = document.FindParent(document.GetEditorState().caret_state.id, ElementType::DETERMINANT).get();
+    document.InsertString("5", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertString("6", true));
+    CheckMatrixValuesFormat(determinant, reference);
+
+    //a matrix nested into a determinant cell stays at the parent level too
+    document.WaitTask(document.InsertMatrix(true, 1, 1));
+    Element* nested = document.FindParent(document.GetEditorState().caret_state.id, ElementType::MATRIX).get();
+    document.WaitTask(document.InsertString("7", true));
+    ASSERT_TRUE(nested->level == determinant->level) << (int)nested->level << " != " << (int)determinant->level;
+    CheckMatrixValuesFormat(nested, reference);
+
+    //save/load keeps the levels
+    std::string json;
+    document.WaitTask(document.SaveJson(json, 0, false));
+    document.WaitTask(document.LoadJson(json, 0));
+    std::vector<ElementPtr> matrices;
+    std::function<void (const ElementPtr&)> collect =
+        [&](const ElementPtr& el)
+        {
+            if (el->type == ElementType::STRING || el->type == ElementType::CODE_STRING || el->type == ElementType::LINK)
+                return; //their element lists return the element itself
+            if (el->type == ElementType::MATRIX || el->type == ElementType::DETERMINANT)
+                matrices.push_back(el);
+            for (int i = 0; i < el->elements->Count(); ++i)
+                collect(el->elements->Get(i));
+        };
+    collect(document.GetElement({0}));
+    ASSERT_TRUE(matrices.size() == 3) << matrices.size();
+    for (auto& el : matrices)
+        CheckMatrixValuesFormat(el.get(), reference);
+}
+
+//A determinant inserted after typing in a level 2 element (a power exponent) keeps the font of the parent element -
+//the format of the deeper caret string must not shrink the formula format of the code block
+TEST_F(FormulaTest, matrix21)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertString("x", true));
+    ElementId reference_id = document.GetEditorState().caret_state.id;
+    reference_id.pop_back(); //drop the caret position component - the id of the string itself
+    String* reference_el = (String*)document.GetElement(reference_id).get();
+    ASSERT_TRUE(reference_el != nullptr);
+    //hold the interned format, not the element: the power consumes and destroys the string it wraps
+    StringFormatPtr reference = reference_el->format;
+    document.InsertPower(true);
+    document.WaitTask(document.InsertString("2", true)); //the caret stays in the exponent: level 2, the size is level-reduced
+
+    //leave the power and insert a determinant into the same row
+    document.WaitTask(document.MoveCaretRight(false));
+    document.WaitTask(document.InsertDeterminant(true, 2, 2));
+    Element* determinant = document.FindParent(document.GetEditorState().caret_state.id, ElementType::DETERMINANT).get();
+    document.InsertString("5", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertString("6", true));
+
+    ASSERT_TRUE(determinant->level == 1) << (int)determinant->level;
+    ASSERT_TRUE(*determinant->GetStringFormat() == *reference)
+        << "formula format size " << determinant->GetStringFormat()->size << ", reference size " << reference->size;
+    CheckMatrixValuesFormat(determinant, reference);
+}
+
+//A matrix and a determinant inserted into a power exponent render their values with the exponent font
+TEST_F(FormulaTest, matrix22)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertString("x", true));
+    ElementId reference_id = document.GetEditorState().caret_state.id;
+    reference_id.pop_back(); //drop the caret position component - the id of the string itself
+    String* reference_el = (String*)document.GetElement(reference_id).get();
+    ASSERT_TRUE(reference_el != nullptr);
+    //hold the interned format, not the element: the power consumes and destroys the string it wraps
+    StringFormatPtr reference = reference_el->format;
+    document.InsertPower(true); //the caret goes into the exponent: level 2, size level-reduced
+
+    document.WaitTask(document.InsertMatrix(true, 2, 2));
+    Element* matrix = document.FindParent(document.GetEditorState().caret_state.id, ElementType::MATRIX).get();
+    ASSERT_TRUE(matrix != nullptr);
+    ASSERT_TRUE(matrix->level == 2) << (int)matrix->level;
+    //every empty cell placeholder sits at the matrix level with the exponent font
+    StringFormatPtr exponent_font = document.GetStringFormat(reference->family, reference->size - 2,
+        reference->bold, reference->italic, reference->underline, reference->strikethrough,
+        false, false, reference->text_color, reference->text_bg_color);
+    CheckMatrixValuesFormat(matrix, exponent_font);
+
+    //typed values keep the exponent font
+    document.WaitTask(document.InsertString("5", true));
+    CheckMatrixValuesFormat(matrix, exponent_font);
+
+    //a determinant in the same exponent after the matrix
+    document.WaitTask(document.MoveCaretRight(false)); //the after-matrix stop inside the exponent
+    document.WaitTask(document.InsertDeterminant(true, 2, 2));
+    Element* determinant = document.FindParent(document.GetEditorState().caret_state.id, ElementType::DETERMINANT).get();
+    ASSERT_TRUE(determinant != nullptr);
+    ASSERT_TRUE(determinant->level == 2) << (int)determinant->level;
+    CheckMatrixValuesFormat(determinant, exponent_font);
+
+    //one more determinant in the same exponent - the block formula format must stay at the base size: the stale
+    //placeholder format of the exponent formulas used to inflate it two pixels above the base
+    document.WaitTask(document.MoveCaretRight(false)); //the after-determinant stop inside the exponent
+    document.WaitTask(document.InsertDeterminant(true, 2, 2));
+    Element* third = document.FindParent(document.GetEditorState().caret_state.id, ElementType::DETERMINANT).get();
+    ASSERT_TRUE(third != nullptr);
+    ASSERT_TRUE(third != determinant);
+    ASSERT_TRUE(third->level == 2) << (int)third->level;
+    ASSERT_TRUE(third->GetStringFormat()->size == reference->size)
+        << "formula format size " << third->GetStringFormat()->size << ", base size " << reference->size;
+    CheckMatrixValuesFormat(third, exponent_font);
 }
 
 //Insert a vector column: a single-column grid; the parser text is the column vector literal

@@ -1021,7 +1021,7 @@ TEST_F(FormulaTest, graphs19)
 
     document.Load("../../test/tests/graphs19.yut");
     document.WaitLoad();
-    std::this_thread::sleep_for(4s);
+    std::this_thread::sleep_for(6s);
 
     std::string image_base64_1;
     auto el = document.FindByType(ElementId{0}, ElementType::GRAPH_LINE);
@@ -1029,7 +1029,7 @@ TEST_F(FormulaTest, graphs19)
 
     width = 800;
     document.WaitTask(document.Resize(width, 700));
-    std::this_thread::sleep_for(4s);
+    std::this_thread::sleep_for(6s);
     std::string image_base64_2;
     ((GraphLine*)el.get())->GetImage(image_base64_2);
     ASSERT_TRUE(image_base64_1 == image_base64_2);

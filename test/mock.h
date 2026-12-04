@@ -374,6 +374,9 @@ struct DocumentTest : public testing::Test
         return result;
     }
 
+    //Check that every value string inside the matrix/determinant cells uses the reference format and the matrix level
+    void CheckMatrixValuesFormat(Element* matrix, const StringFormatPtr reference);
+
     //Count the OnlyShapeFormula elements in the saved element json tree and check that each one has exactly one shape child
     static void CheckOnlyShapeFormulas(const rapidjson::Value& value, uint& count)
     {
