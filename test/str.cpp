@@ -3337,6 +3337,123 @@ TEST_F(DocumentTest, fonts40)
         ElementSelectionState{ElementId{0, 0, 0, 0}, 5, 3})) << document.GetEditorState().ToString();
 }
 
+//Set the font size of a selection of paragraphs whose default string format already carries that size - the strings inside still have to change (fonts41.yut)
+TEST_F(DocumentTest, fonts41)
+{
+    Start(720);
+
+    document.Load("../../test/tests/fonts41.yut");
+    document.WaitLoad();
+    std::this_thread::sleep_for(1s);
+
+    //the first string of each of the two selected paragraphs is 16, the rest (and the paragraph default) are 14
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:16px;\">Данные:</span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"> таблица результатов эксперимента — строки — это опыты, </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">столбцы — измеряемые величины.</span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:16px;\">Системы уравнений:</span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"> коэффициенты при неизвестных образуют </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">матрицу — подробности в </span>"\
+                "<a href=\"./Системы линейных уравнений.yut\" style=\"font-family:'Arial';font-size:14px;text-decoration: underline;"\
+                    "color:rgba(0,0,255,255);\">системах линейных уравнений</a>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">.</span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"\
+            "</p>"\
+        "</body>") 
+        << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(ElementId{0, 2, 0, 0, 0},
+        ElementSelectionState{ElementId{0}, 0, 2})) << document.GetEditorState().ToString();
+
+    document.WaitTask(document.SetFontSize(14));
+    //the 16 strings became 14 and merged with the neighboring strings of the same format
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">Данные: таблица результатов эксперимента — строки — это опыты, </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">столбцы — измеряемые величины.</span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">Системы уравнений: коэффициенты при неизвестных образуют матрицу </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">— подробности в </span>"\
+                "<a href=\"./Системы линейных уравнений.yut\" style=\"font-family:'Arial';font-size:14px;text-decoration: underline;"\
+                    "color:rgba(0,0,255,255);\">системах линейных уравнений</a>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">.</span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"\
+            "</p>"\
+        "</body>") 
+        << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(ElementId{0, 2, 0, 0, 0},
+        ElementSelectionState{ElementId{0}, 0, 2})) << document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:16px;\">Данные:</span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"> таблица результатов эксперимента — строки — это опыты, </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">столбцы — измеряемые величины.</span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:16px;\">Системы уравнений:</span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"> коэффициенты при неизвестных образуют </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">матрицу — подробности в </span>"\
+                "<a href=\"./Системы линейных уравнений.yut\" style=\"font-family:'Arial';font-size:14px;text-decoration: underline;"\
+                    "color:rgba(0,0,255,255);\">системах линейных уравнений</a>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">.</span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"\
+            "</p>"\
+        "</body>") 
+        << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(ElementId{0, 2, 0, 0, 0},
+        ElementSelectionState{ElementId{0}, 0, 2})) << document.GetEditorState().ToString();
+
+    document.Redo();
+    document.WaitRedo();
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">Данные: таблица результатов эксперимента — строки — это опыты, </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">столбцы — измеряемые величины.</span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">Системы уравнений: коэффициенты при неизвестных образуют матрицу </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">— подробности в </span>"\
+                "<a href=\"./Системы линейных уравнений.yut\" style=\"font-family:'Arial';font-size:14px;text-decoration: underline;"\
+                    "color:rgba(0,0,255,255);\">системах линейных уравнений</a>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">.</span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"\
+            "</p>"\
+            "<p>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"\
+            "</p>"\
+        "</body>") 
+        << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(ElementId{0, 2, 0, 0, 0},
+        ElementSelectionState{ElementId{0}, 0, 2})) << document.GetEditorState().ToString();
+}
+
 TEST_F(DocumentTest, delete1)
 {
     Start(600);

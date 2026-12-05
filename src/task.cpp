@@ -887,12 +887,13 @@ bool ChangeStringFormatTask::Execute()
                 if (document->IsParagraph(el) || document->IsFormula(el))
                 {
                     StringFormatPtr _format = get_string_format(el);
-                    if (!el->ChangeStringFormat(_format, with_undo, _changed_element))
-                        return false;
-                    if (!changed_element.empty())
-                        changed_element = GetCommonParent(changed_element, _changed_element);
-                    else
-                        changed_element = _changed_element;
+                    if (el->ChangeStringFormat(_format, with_undo, _changed_element))
+                    {
+                        if (!changed_element.empty())
+                            changed_element = GetCommonParent(changed_element, _changed_element);
+                        else
+                            changed_element = _changed_element;
+                    }
                 }
 
                 int f = 0;
