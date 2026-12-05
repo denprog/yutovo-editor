@@ -67,6 +67,7 @@ add_executable(${PROJECT_NAME}_tests
     text_block.cpp
     search.cpp
     unordered_list.cpp
+    numbered_list.cpp
     plus.cpp
     minus.cpp
     multiply.cpp

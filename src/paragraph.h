@@ -68,6 +68,10 @@ public:
     void SetMarker(const std::u32string& _marker, const StringFormatPtr& _marker_format);
     void ApplyFormatMarker();
 
+private:
+    uint GetListIndex() const;
+    uint GetListRunLength() const;
+
 public:
     ParagraphFormatPtr format;
     StringFormatPtr current_string_format;

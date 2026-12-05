@@ -411,7 +411,21 @@ bool ParagraphFormat::FromJson(Document* document, const rapidjson::Value::Const
 
 bool ParagraphFormat::IsListMarker(const std::u32string& marker)
 {
-    return marker == small_circle_marker || marker == large_circle_marker || marker == diamond_marker || marker == square_marker;
+    return marker == small_circle_marker || marker == large_circle_marker || marker == diamond_marker || marker == square_marker ||
+        IsNumberedMarker(marker);
+}
+
+bool ParagraphFormat::IsNumberedMarker(const std::u32string& marker)
+{
+    return marker == numbered_dot_marker || marker == numbered_bracket_marker;
+}
+
+std::u32string ParagraphFormat::NumberedText(uint number, const std::u32string& marker)
+{
+    std::u32string text = ToUtfString(std::to_string(number));
+    if (marker == numbered_bracket_marker)
+        return text + U")";
+    return text + U".";
 }
 
 int ParagraphFormat::HeadingLevel(const std::string& name)

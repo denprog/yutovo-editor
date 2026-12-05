@@ -54,6 +54,11 @@ void Row::ToJson(rapidjson::Value& value, rapidjson::Document::AllocatorType& al
     {
         rapidjson::Value _format_name(format->name.c_str(), alloc);
         value.AddMember("format_name", _format_name, alloc);
+        if (!format->marker.empty())
+        {
+            rapidjson::Value _marker(ToBasicString(format->marker).c_str(), alloc);
+            value.AddMember("marker", _marker, alloc);
+        }
     }
 }
 
@@ -61,7 +66,16 @@ Element* Row::FromJson(Element* parent, Document* document, const rapidjson::Val
 {
     ParagraphFormatPtr f;
     if (value.HasMember("format_name") && value["format_name"].IsString())
+    {
         f = document->paragraph_formats->GetFormat(value["format_name"].GetString(), document->config.language);
+        if (f && value.HasMember("marker") && value["marker"].IsString())
+        {
+            //the list marker is a part of the copied paragraph's format - the loaded row format has to carry it
+            std::u32string _marker = ToUtfString(value["marker"].GetString());
+            f = document->paragraph_formats->GetFormat(f->name, f->alignment, f->word_wrap, f->line_spacing, f->indent_before, f->indent_after,
+                f->indent_first_line, f->spacing_before, f->spacing_after, f->default_string_format, _marker, document->config.language);
+        }
+    }
 
     Row* row = parent ? new Row(parent, false) : new Row(document);
     row->format = f;
@@ -255,7 +269,11 @@ bool Row::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode, b
             {
                 Row* r = (Row*)el.get();
                 if (r->format)
+                {
+                    //the pasted paragraph adopts the copied one's format - the list marker is a part of it and needs its own members
                     ((Paragraph*)parent)->format = r->format;
+                    ((Paragraph*)parent)->ApplyFormatMarker();
+                }
             }
             for (int i = 0; i < el->elements->Count(); ++i)
             {

@@ -34,7 +34,8 @@ TEST_F(UnorderedListTest, unordered_list1)
                     "<span style=\"font-family:'Arial';font-size:14px;\">Item</span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 4)) << document.GetEditorState().ToString();
 
     //switching the marker replaces it
@@ -48,7 +49,8 @@ TEST_F(UnorderedListTest, unordered_list1)
                     "<span style=\"font-family:'Arial';font-size:14px;\">Item</span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 4)) << document.GetEditorState().ToString();
 
     document.WaitTask(document.SetCurrentParagraphMarker(ParagraphFormat::diamond_marker, true));
@@ -79,7 +81,8 @@ TEST_F(UnorderedListTest, unordered_list2)
             "<p>"
                 "<span style=\"font-family:'Arial';font-size:14px;\">Item</span>"
             "</p>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 4)) << document.GetEditorState().ToString();
 
     document.Undo();
@@ -118,7 +121,8 @@ TEST_F(UnorderedListTest, unordered_list3)
                     "<span style=\"font-family:'Arial';font-size:14px;\">st</span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << document.GetEditorState().ToString();
 
     document.Undo();
@@ -130,7 +134,8 @@ TEST_F(UnorderedListTest, unordered_list3)
                     "<span style=\"font-family:'Arial';font-size:14px;\">First</span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 3)) << document.GetEditorState().ToString();
 
     document.Redo();
@@ -145,7 +150,8 @@ TEST_F(UnorderedListTest, unordered_list3)
                     "<span style=\"font-family:'Arial';font-size:14px;\">st</span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << document.GetEditorState().ToString();
 }
 
@@ -172,7 +178,8 @@ TEST_F(UnorderedListTest, unordered_list4)
                     "<span style=\"font-family:'Arial';font-size:14px;\"></span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << document.GetEditorState().ToString();
 
     document.WaitTask(document.InsertString("Second", true));
@@ -186,7 +193,8 @@ TEST_F(UnorderedListTest, unordered_list4)
                     "<span style=\"font-family:'Arial';font-size:14px;\">Second</span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 6)) << document.GetEditorState().ToString();
 }
 
@@ -211,7 +219,8 @@ TEST_F(UnorderedListTest, unordered_list5)
             "<p>"
                 "<span style=\"font-family:'Arial';font-size:14px;\"></span>"
             "</p>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << document.GetEditorState().ToString();
 
     document.Undo();
@@ -228,7 +237,8 @@ TEST_F(UnorderedListTest, unordered_list5)
                     "<span style=\"font-family:'Arial';font-size:14px;\"></span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << document.GetEditorState().ToString();
 
     document.Redo();
@@ -252,10 +262,11 @@ TEST_F(UnorderedListTest, unordered_list6)
     document.MoveCaretUp(false);
     document.MoveCaretEnd(false);
     document.WaitTask(document.MoveCaretUp(true)); //select from the middle of the first paragraph through the whole second one
-
     document.WaitTask(document.SetCurrentParagraphMarker(ParagraphFormat::diamond_marker, true));
-    ASSERT_TRUE(((Paragraph*)document.GetElement(ElementId{0, 0}).get())->marker == ParagraphFormat::diamond_marker) << "the first paragraph must be marked";
-    ASSERT_TRUE(((Paragraph*)document.GetElement(ElementId{0, 1}).get())->marker == ParagraphFormat::diamond_marker) << "the second paragraph must be marked";
+    ASSERT_TRUE(((Paragraph*)document.GetElement(ElementId{0, 0}).get())->marker == ParagraphFormat::diamond_marker) << 
+        "the first paragraph must be marked";
+    ASSERT_TRUE(((Paragraph*)document.GetElement(ElementId{0, 1}).get())->marker == ParagraphFormat::diamond_marker) << 
+        "the second paragraph must be marked";
     ASSERT_TRUE(((Paragraph*)document.GetElement(ElementId{0, 2}).get())->marker.empty()) << "the third paragraph must stay plain";
     ASSERT_TRUE(document.ToHtml() ==
         "<body>"
@@ -270,7 +281,8 @@ TEST_F(UnorderedListTest, unordered_list6)
             "<p>"
                 "<span style=\"font-family:'Arial';font-size:14px;\">Three</span>"
             "</p>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
 
     //all the selected paragraphs carry the marker - applying it again clears them
     document.WaitTask(document.SetCurrentParagraphMarker(ParagraphFormat::diamond_marker, true));
@@ -314,7 +326,8 @@ TEST_F(UnorderedListTest, unordered_list7)
             "<p>"
                 "<span style=\"font-family:'Arial';font-size:14px;\">Two</span>"
             "</p>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << document.GetEditorState().ToString();
 
     document.Undo();
@@ -335,7 +348,8 @@ TEST_F(UnorderedListTest, unordered_list7)
             "<p>"
                 "<span style=\"font-family:'Arial';font-size:14px;\">OneTwo</span>"
             "</p>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 3)) << document.GetEditorState().ToString();
 }
 
@@ -374,12 +388,14 @@ TEST_F(UnorderedListTest, unordered_list9)
 {
     Start(600);
 
-    EXPECT_CALL(window_mock, OnCopyResult).WillRepeatedly([&](CopyResult result)
+    EXPECT_CALL(window_mock, OnCopyResult).WillRepeatedly(
+        [&](CopyResult result)
         {
             ASSERT_TRUE(result == CopyResult::Success);
         });
 
-    EXPECT_CALL(window_mock, OnPasteResult).WillRepeatedly([&](PasteResult result)
+    EXPECT_CALL(window_mock, OnPasteResult).WillRepeatedly(
+        [&](PasteResult result)
         {
             ASSERT_TRUE(result == PasteResult::Success);
         });
@@ -397,7 +413,8 @@ TEST_F(UnorderedListTest, unordered_list9)
                     "<span style=\"font-family:'Arial';font-size:14px;\">ItemItem</span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 8)) << document.GetEditorState().ToString();
     ASSERT_TRUE(document.ToText() == U"ItemItem") << ToBasicString(document.ToText());
 }
@@ -457,7 +474,8 @@ TEST_F(UnorderedListTest, unordered_list12)
                     "<span style=\"font-family:'Arial';font-size:30px;\"><strong>Head</strong></span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 4)) << document.GetEditorState().ToString();
 }
 
@@ -476,7 +494,8 @@ TEST_F(UnorderedListTest, unordered_list13)
                     "<span style=\"font-family:'Arial';font-size:14px;\">Item</span>"
                 "</li>"
             "</ul>"
-        "</body>") << document.ToHtml();
+        "</body>") 
+        << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(0, 0, 0, 4)) << document.GetEditorState().ToString();
 
     document.Undo();
@@ -488,6 +507,73 @@ TEST_F(UnorderedListTest, unordered_list13)
     document.WaitRedo();
     ASSERT_TRUE(document.ToHtml().find("align=\"center\"") != std::string::npos) << document.ToHtml();
     ASSERT_TRUE(document.ToHtml().find("</li>") != std::string::npos) << document.ToHtml();
+}
+
+//Copying whole list items and pasting them keeps the bullet marker - the marker survives the clipboard roundtrip
+TEST_F(UnorderedListTest, unordered_list14)
+{
+    Start(600);
+
+    EXPECT_CALL(window_mock, OnCopyResult).WillRepeatedly(
+        [&](CopyResult result)
+        {
+            ASSERT_TRUE(result == CopyResult::Success);
+        });
+
+    EXPECT_CALL(window_mock, OnPasteResult).WillRepeatedly(
+        [&](PasteResult result)
+        {
+            ASSERT_TRUE(result == PasteResult::Success);
+        });
+
+    document.InsertString("Head", true); //a plain paragraph before the list
+    document.InsertParagraph(true);
+    document.WaitTask(document.InsertString("One", true));
+    document.WaitTask(document.SetCurrentParagraphMarker(ParagraphFormat::small_circle_marker, true));
+    document.WaitTask(document.SelectAll());
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.Copy(clipboard_json, clipboard_text));
+    std::this_thread::sleep_for(200ms);
+
+    document.WaitTask(document.MoveCaretEnd(false)); //the caret is at the end of the item
+    document.WaitTask(document.InsertParagraph(true)); //an empty item continues the list
+    document.WaitTask(document.Paste(clipboard_json));
+    //every pasted paragraph adopts the format of its copied source - the plain Head stays plain, the item keeps its marker
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Head</span>"
+            "</p>"
+            "<ul>"
+                "<li>"
+                    "<span style=\"font-family:'Arial';font-size:14px;\">One</span>"
+                "</li>"
+            "</ul>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Head</span>"
+            "</p>"
+            "<ul>"
+                "<li>"
+                    "<span style=\"font-family:'Arial';font-size:14px;\">One</span>"
+                "</li>"
+            "</ul>"
+        "</body>") 
+        << document.ToHtml();
+    ASSERT_TRUE(((Paragraph*)document.GetElement(ElementId{0, 2}).get())->marker.empty()) <<
+        "the flattened first paragraph adopts the plain source format";
+    auto pasted = (Paragraph*)document.GetElement(ElementId{0, 3}).get();
+    ASSERT_TRUE(pasted->marker == ParagraphFormat::small_circle_marker) << ToBasicString(pasted->marker);
+    ASSERT_TRUE(pasted->marker_format->text_color == Color::Black()) << "the pasted item derives its marker format";
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"Head\nOne\n") << ToBasicString(document.ToText());
+
+    document.Redo();
+    document.WaitRedo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"Head\nOne\nHead\nOne") << ToBasicString(document.ToText());
 }
 
 }

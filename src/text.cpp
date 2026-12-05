@@ -223,30 +223,40 @@ bool Text::IsEmpty() const
 
 std::string Text::ToHtml() const
 {
-    //consecutive list marker paragraphs are grouped into a ul list
     std::string html = "<body>";
     bool in_list = false;
+    bool in_ordered = false;
+    std::u32string list_marker;
     for (int i = 0; i < elements->Count(); ++i)
     {
         ElementPtr el = elements->Get(i);
         if (!el->IsVisible())
             continue;
 
-        bool list_item = el->type == ElementType::PARAGRAPH && ParagraphFormat::IsListMarker(((Paragraph*)el.get())->marker);
-        if (list_item && !in_list)
+        //consecutive list marker paragraphs are grouped into a ul/ol list - a change of the numbered variant restarts the numbering with a new list
+        std::u32string marker = el->type == ElementType::PARAGRAPH ? ((Paragraph*)el.get())->marker : std::u32string();
+        bool numbered = ParagraphFormat::IsNumberedMarker(marker);
+        bool list_item = ParagraphFormat::IsListMarker(marker);
+        //bullets share one ul regardless of the glyph, a numbered list continues only over the same variant
+        bool same_list = in_list && ((in_ordered && numbered && marker == list_marker) || (!in_ordered && !numbered));
+        if (list_item && !same_list)
         {
-            html += "<ul>";
+            if (in_list)
+                html += in_ordered ? "</ol>" : "</ul>";
+            html += numbered ? "<ol>" : "<ul>";
             in_list = true;
+            in_ordered = numbered;
+            list_marker = marker;
         }
         if (!list_item && in_list)
         {
-            html += "</ul>";
+            html += in_ordered ? "</ol>" : "</ul>";
             in_list = false;
         }
         html += el->ToHtml();
     }
     if (in_list)
-        html += "</ul>";
+        html += in_ordered ? "</ol>" : "</ul>";
     return html + "</body>";
 }
 

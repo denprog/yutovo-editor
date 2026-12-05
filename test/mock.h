@@ -796,6 +796,10 @@ struct UnorderedListTest : DocumentTest
 {
 };
 
+struct NumberedListTest : DocumentTest
+{
+};
+
 struct VariablesTest : SolverTest
 {
     void Start(int width)

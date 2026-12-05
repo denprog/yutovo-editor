@@ -165,7 +165,9 @@ void Paragraph::Draw() const
         Rect r = GetAbsoluteRect();
         if (!marker_draw_format)
             marker_draw_format = document->string_formats->GetFormat(marker_format, document->config.scale);
-        Size s = window->GetTextSize(marker, marker_draw_format);
+        //a numbered item draws its computed number instead of the constant marker
+        std::u32string marker_text = ParagraphFormat::IsNumberedMarker(marker) ? ParagraphFormat::NumberedText(GetListIndex(), marker) : marker;
+        Size s = window->GetTextSize(marker_text, marker_draw_format);
         int h = std::max(el->rect.height, s.height);
         int left = r.left;
         if (ParagraphFormat::IsListMarker(marker))
@@ -174,8 +176,14 @@ void Paragraph::Draw() const
             int left_m = 0, top_m = 0, right_m = 0, bottom_m = 0;
             el->GetMargin(left_m, top_m, right_m, bottom_m);
             left = r.left + std::round(format->indent_before * document->config.scale) + left_m;
+            if (ParagraphFormat::IsNumberedMarker(marker))
+            {
+                //the numbers of one run share the width of the widest one (the last number) and are right-aligned in it
+                Size w = window->GetTextSize(ParagraphFormat::NumberedText(GetListRunLength(), marker), marker_draw_format);
+                left += std::max(0, w.width - s.width);
+            }
         }
-        window->DrawText(ToBasicString(marker), marker_draw_format,
+        window->DrawText(ToBasicString(marker_text), marker_draw_format,
             Rect{left, r.top + (h - s.height) / 2, s.width, s.height},
             marker_draw_format->text_color, current_string_format->text_bg_color, false);
     }
@@ -202,7 +210,9 @@ bool Paragraph::Remake(bool with_elements)
     {
         if (!marker_draw_format)
             marker_draw_format = document->string_formats->GetFormat(marker_format, document->config.scale);
-        Size s(window->GetTextSize(marker, marker_draw_format), document->config.scale);
+        //a numbered item reserves the width of the widest number of its run - the numbers share it, so the item texts start in a column
+        std::u32string marker_text = ParagraphFormat::IsNumberedMarker(marker) ? ParagraphFormat::NumberedText(GetListRunLength(), marker) : marker;
+        Size s(window->GetTextSize(marker_text, marker_draw_format), document->config.scale);
         m = s.width;
         if (ParagraphFormat::IsListMarker(marker))
             m += Size(window->GetTextSize(U" ", marker_draw_format), document->config.scale).width / 2; //a gap between the list marker and the text
@@ -424,7 +434,13 @@ void Paragraph::MakePlain()
             row->elements->Add(_el);
         }
     }
-    ((Row*)row.get())->format = format;
+    //the marker is paragraph-level - a plain row carries the format without it; only the clipboard rows built by GetPlainRow keep the full format
+    if (format->marker.empty())
+        ((Row*)row.get())->format = format;
+    else
+        ((Row*)row.get())->format = document->paragraph_formats->GetFormat(format->name, format->alignment, format->word_wrap, format->line_spacing,
+            format->indent_before, format->indent_after, format->indent_first_line, format->spacing_before, format->spacing_after,
+            format->default_string_format, std::u32string(), document->config.language);
     row->MakePlain();
     elements->Clear();
     elements->Add(row);
@@ -781,6 +797,44 @@ void Paragraph::ApplyFormatMarker()
         auto f = format->default_string_format;
         SetMarker(format->marker, document->GetStringFormat(f->family, f->size, f->bold, f->italic, f->underline, f->strikethrough, f->subscript, f->superscript));
     }
+}
+
+uint Paragraph::GetListIndex() const
+{
+    //the item number is the position among the consecutive visible paragraphs carrying the same marker
+    if (!parent || !ParagraphFormat::IsNumberedMarker(marker))
+        return 1;
+    int pos = parent->elements->GetElementPos(id);
+    uint index = 1;
+    for (int i = pos - 1; i >= 0; --i)
+    {
+        ElementPtr el = parent->elements->Get(i);
+        if (!el->IsVisible())
+            continue;
+        if (el->type != ElementType::PARAGRAPH || ((Paragraph*)el.get())->marker != marker)
+            break;
+        ++index;
+    }
+    return index;
+}
+
+uint Paragraph::GetListRunLength() const
+{
+    //the length of the whole run - its last number is the widest one, all numbers share its width so they align in a column
+    if (!parent || !ParagraphFormat::IsNumberedMarker(marker))
+        return 1;
+    uint count = GetListIndex(); //1 + the backward walk of the own position
+    int pos = parent->elements->GetElementPos(id);
+    for (int i = pos + 1; i < parent->elements->Count(); ++i)
+    {
+        ElementPtr el = parent->elements->Get(i);
+        if (!el->IsVisible())
+            continue;
+        if (el->type != ElementType::PARAGRAPH || ((Paragraph*)el.get())->marker != marker)
+            break;
+        ++count;
+    }
+    return count;
 }
 
 }

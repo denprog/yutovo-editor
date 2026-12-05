@@ -99,12 +99,6 @@ struct ParagraphFormat
         Normal
     };
 
-    //Unordered list paragraph markers - a paragraph format carrying one of these markers renders a list item
-    inline static const std::u32string small_circle_marker = U"•";
-    inline static const std::u32string large_circle_marker = U"●";
-    inline static const std::u32string diamond_marker = U"♦";
-    inline static const std::u32string square_marker = U"■";
-
     ParagraphFormat() = default;
     ParagraphFormat(std::string _name, Alignment _alignment, WordWrap _word_wrap, uint _line_spacing, uint _indent_before, uint _indent_after,
         uint _indent_first_line, uint _spacing_before, uint _spacing_after, StringFormatPtr _string_format,
@@ -116,6 +110,8 @@ struct ParagraphFormat
     bool FromJson(Document* document, const rapidjson::Value::ConstObject& arr, rapidjson::Document::AllocatorType& alloc);
 
     static bool IsListMarker(const std::u32string& marker);
+    static bool IsNumberedMarker(const std::u32string& marker);
+    static std::u32string NumberedText(uint number, const std::u32string& marker);
 
     static int HeadingLevel(const std::string& name);
 
@@ -134,6 +130,15 @@ struct ParagraphFormat
     StringFormatPtr default_string_format;
 
     std::u32string marker;
+
+    //unordered list paragraph markers - a paragraph format carrying one of these markers renders a list item
+    inline static const std::u32string small_circle_marker = U"•";
+    inline static const std::u32string large_circle_marker = U"●";
+    inline static const std::u32string diamond_marker = U"♦";
+    inline static const std::u32string square_marker = U"■";
+    //numbered list paragraph markers - the stored marker is the constant variant, the item number is computed at draw time
+    inline static const std::u32string numbered_dot_marker = U"1.";
+    inline static const std::u32string numbered_bracket_marker = U"1)";
 };
 
 typedef std::shared_ptr<ParagraphFormat> ParagraphFormatPtr;
