@@ -222,7 +222,7 @@ TEST_F(FormulaTest, matrix5)
     ASSERT_TRUE(document.ToText() == U"det(((1,2),(3,4)))") << ToBasicString(document.ToText());
 }
 
-//The whole element is deleted from a bracket, undo restores it
+//A backspace right after the matrix deletes the whole element
 TEST_F(FormulaTest, matrix6)
 {
     Start(600);
@@ -235,7 +235,7 @@ TEST_F(FormulaTest, matrix6)
     //the brackets are not caret stops - the single stop after the grid is the position after the matrix
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,6 []") << document.GetEditorState().ToString();
 
-    document.WaitTask(document.DeleteElements(false, true));
+    document.WaitTask(document.DeleteElements(true, true));
     ASSERT_TRUE(document.ToText() == U"") << ToBasicString(document.ToText());
 
     document.Undo();
@@ -820,6 +820,149 @@ TEST_F(FormulaTest, vector_column1)
     document.MoveCaretRight(false);
     document.WaitTask(document.InsertString("3", true));
     ASSERT_TRUE(document.ToText() == U"((1),(2),(3))") << ToBasicString(document.ToText());
+}
+
+//A delete right after the matrix merges the line with the next one instead of deleting the matrix
+TEST_F(FormulaTest, matrix23)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(true));
+    document.WaitTask(document.InsertParagraph(true));
+    document.WaitTask(document.InsertString("x", true));
+    document.WaitTask(document.MoveCaretUp(false));
+    document.WaitTask(document.InsertMatrix(true, 2, 2));
+    ASSERT_TRUE(document.ToText() == U"((,),(,))\nx") << ToBasicString(document.ToText());
+
+    //move the caret to the position right after the matrix - the end of the first line
+    for (int i = 0; i < 4; ++i)
+        document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,6 []") << document.GetEditorState().ToString();
+
+    document.WaitTask(document.DeleteElements(false, true));
+    //the lines merged - the matrix stays, the string of the second line follows it in one row;
+    //the caret sits at the join point, inside the string moved up from the second line
+    ASSERT_TRUE(document.ToText() == U"((,),(,))x") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1,0 []") << document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"((,),(,))\nx") << ToBasicString(document.ToText());
+
+    document.Redo();
+    document.WaitRedo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"((,),(,))x") << ToBasicString(document.ToText());
+}
+
+//A delete right after the matrix in the middle of a row deletes the following element, not the matrix
+TEST_F(FormulaTest, matrix24)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(true));
+    document.WaitTask(document.InsertString("x", true));
+    document.WaitTask(document.MoveCaretHome(false));
+    document.WaitTask(document.InsertMatrix(true, 2, 2));
+    ASSERT_TRUE(document.ToText() == U"((,),(,))x") << ToBasicString(document.ToText());
+
+    //move the caret through the grid to the position right after the matrix
+    for (int i = 0; i < 4; ++i)
+        document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,6 []") << document.GetEditorState().ToString();
+
+    document.WaitTask(document.DeleteElements(false, true));
+    //the string is deleted, the matrix stays as the only element of the row, the caret is right after it
+    ASSERT_TRUE(document.ToText() == U"((,),(,))") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,6 []") << document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"((,),(,))x") << ToBasicString(document.ToText());
+}
+
+//A backspace right after the matrix still deletes the whole matrix
+TEST_F(FormulaTest, matrix25)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(true));
+    document.WaitTask(document.InsertMatrix(true, 2, 2));
+    for (int i = 0; i < 4; ++i)
+        document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,6 []") << document.GetEditorState().ToString();
+
+    document.WaitTask(document.DeleteElements(true, true));
+    ASSERT_TRUE(document.ToText() == U"") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0 []") << document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"((,),(,))") << ToBasicString(document.ToText());
+}
+
+//Two matrices in one row: a delete with the caret right before the second matrix removes it
+//and the caret stays after the first remaining matrix
+TEST_F(FormulaTest, matrix26)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(true));
+    document.WaitTask(document.InsertMatrix(true, 2, 2));
+    for (int i = 0; i < 4; ++i)
+        document.WaitTask(document.MoveCaretRight(false));
+    document.WaitTask(document.InsertMatrix(true, 2, 2));
+    ASSERT_TRUE(document.ToText() == U"((,),(,))((,),(,))") << ToBasicString(document.ToText());
+
+    //leave the second matrix leftwards - the stop right before it
+    document.WaitTask(document.MoveCaretLeft(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
+
+    document.WaitTask(document.DeleteElements(false, true));
+    //the second matrix is deleted, the caret is after the first one
+    ASSERT_TRUE(document.ToText() == U"((,),(,))") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,6 []") << document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"((,),(,))((,),(,))") << ToBasicString(document.ToText());
+
+    document.Redo();
+    document.WaitRedo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"((,),(,))") << ToBasicString(document.ToText());
+}
+
+//A delete right after the matrix on the last line of a text block does nothing - there is no line below to merge with
+TEST_F(FormulaTest, matrix27)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(false));
+    document.WaitTask(document.InsertString("a", false));
+    document.WaitTask(document.InsertParagraph(false));
+    document.WaitTask(document.InsertMatrix(false, 2, 2));
+    for (int i = 0; i < 4; ++i)
+        document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.ToText() == U"a\n((,),(,))") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,1,0,0,6 []") << document.GetEditorState().ToString();
+
+    //the delete changes nothing: no text, no caret move, no undo entry
+    document.WaitTask(document.DeleteElements(false, true));
+    ASSERT_TRUE(document.ToText() == U"a\n((,),(,))") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,1,0,0,6 []") << document.GetEditorState().ToString();
+    ASSERT_TRUE(document.GetUndoSize() == 0) << document.GetUndoSize();
+
+    //undo and redo have nothing to do - the empty stacks are no-ops
+    document.Undo();
+    document.Redo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"a\n((,),(,))") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,1,0,0,6 []") << document.GetEditorState().ToString();
 }
 
 //A vector inserted by the button solves through the vector result type

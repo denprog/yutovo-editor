@@ -1437,7 +1437,7 @@ void Elements::RemoveAt(const uint pos, const int size)
         else
         {
             ElementPtr el = Get(pos < Count() ? pos : pos - 1);
-            if (el->HasCaretState())
+            if (pos < Count() && el->HasCaretState())
             {
                 caret->SetState(el->id);
             }

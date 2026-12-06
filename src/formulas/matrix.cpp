@@ -420,10 +420,11 @@ bool Matrix::GetBottomCaretState(const int x, const int y, CaretState& caret_sta
 
 bool Matrix::DeleteElements(bool left, bool with_undo, ElementId& changed_element)
 {
-    //the caret before or after the matrix (the brackets are not caret stops, such a state carries the matrix id)
-    //or on a bracket deletes the whole element
     CaretState cs = caret->GetCaretState();
-    if (cs.id == id || caret->IsOnElement(GetLeftShape()->id) || caret->IsOnElement(GetRightShape()->id))
+    bool after = cs.GetParent() == id && cs.GetPos() == elements->Count();
+    if (!left && after)
+        return parent->DeleteElements(false, with_undo, changed_element);
+    if (cs.id == id || (left && after) || cs.id == GetLeftShape()->id || cs.id == GetRightShape()->id)
     {
         if (with_undo)
             document->StoreUndo(parent->id);

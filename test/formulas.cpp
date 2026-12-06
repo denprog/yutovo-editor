@@ -1111,6 +1111,67 @@ TEST_F(FormulaTest, delete15)
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState({0, 0, 0, 0, 0, 0, 1, 0})) << document.GetEditorState().ToString();
 }
 
+//A formula and a plus in one row: a backspace right after the plus deletes it, the formula stays
+TEST_F(FormulaTest, delete16)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.InsertString("2", true);
+    document.WaitTask(document.InsertPower(true));
+    //leave the exponent and add a plus after the power
+    for (int i = 0; i < 2; ++i)
+        document.WaitTask(document.MoveCaretRight(false));
+    document.WaitTask(document.InsertPlus(true));
+    ASSERT_TRUE(document.ToText() == U"pow(2,)+") << ToBasicString(document.ToText());
+
+    document.WaitTask(document.DeleteElements(true, true));
+    //the plus is deleted, the power stays
+    ASSERT_TRUE(document.ToText() == U"pow(2,)") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,1,0,0,0,0 []") << document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"pow(2,)+") << ToBasicString(document.ToText());
+
+    document.Redo();
+    document.WaitRedo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"pow(2,)") << ToBasicString(document.ToText());
+}
+
+//A delete in the middle of a row (a string, a plus, a string) removes the plus and merges the strings,
+//the caret ends up at the end of the merged line (the join point)
+TEST_F(FormulaTest, delete17)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.InsertString("a", true);
+    document.WaitTask(document.InsertPlus(true));
+    document.WaitTask(document.InsertString("c", true));
+    //to the row start and one step right - the end of the first string (the plus is not a stop)
+    document.WaitTask(document.MoveCaretHome(false));
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
+
+    document.WaitTask(document.DeleteElements(false, true));
+    //the plus is gone, the strings merged, the caret is inside the merged string at the join
+    ASSERT_TRUE(document.ToText() == U"ac") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"a+c") << ToBasicString(document.ToText());
+
+    document.Redo();
+    document.WaitRedo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"ac") << ToBasicString(document.ToText());
+}
+
 TEST_F(FormulaTestCustom, insert1)
 {
     Start(460);
