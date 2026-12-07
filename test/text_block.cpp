@@ -1660,4 +1660,88 @@ TEST_F(TextBlockTest, text_block23)
     CheckMatrixValuesFormat(second, reference);
 }
 
+//Selecting through a several-element right part of a text equation; shift moves from the graphic sign do nothing
+TEST_F(TextBlockTest, text_block24)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(false));
+    document.WaitTask(document.InsertString("a", false));
+    document.WaitTask(document.InsertEquation(yutovo_solver::ResultType::AUTO, false));
+    document.InsertString("b", false);
+    document.InsertPlus(false);
+    document.WaitTask(document.InsertString("c", false));
+    ASSERT_TRUE(document.ToText() == U"a=b+c") << ToBasicString(document.ToText());
+    //to the "=" sign: the right part start, one left
+    document.WaitTask(document.MoveCaretHome(false));
+    document.WaitTask(document.MoveCaretLeft(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
+    //shift+right from the graphic sign does not move the caret
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
+    //a plain right steps into the beginning of the right part
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,2,0,0 []") << document.GetEditorState().ToString();
+    //every element of the several-element right part is selected one by one
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,2,0,1 [[{0,0,0,0,0,0,0,2},0,1]]") << document.GetEditorState().ToString();
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,2,2,0 [[{0,0,0,0,0,0,0,2},0,2]]") << document.GetEditorState().ToString();
+    //the whole right part is covered now
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,2,2,1 [[{0,0,0,0,0,0,0},2,1]]") << document.GetEditorState().ToString();
+    //the next press selects the whole equation as one element, the caret stops right after it
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1 [[{0},0,1]]") << document.GetEditorState().ToString();
+}
+
+//Several matrices in the right part of a text equation: the selection walks every element one by one
+TEST_F(TextBlockTest, text_block25)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(false));
+    document.WaitTask(document.InsertMatrix(false, 2, 2));
+    for (int i = 0; i < 3; ++i)
+        document.MoveCaretRight(false);
+    document.WaitTask(document.MoveCaretRight(false)); //the stop after the first matrix
+    document.WaitTask(document.InsertPlus(false));
+    document.WaitTask(document.InsertMatrix(false, 2, 2));
+    for (int i = 0; i < 3; ++i)
+        document.MoveCaretRight(false);
+    document.WaitTask(document.MoveCaretRight(false)); //the stop after the second matrix
+    document.WaitTask(document.InsertEquation(yutovo_solver::ResultType::AUTO, false)); //becomes a text equation
+    document.WaitTask(document.InsertMatrix(false, 2, 2));
+    for (int i = 0; i < 3; ++i)
+        document.MoveCaretRight(false);
+    document.WaitTask(document.MoveCaretRight(false)); //the stop after the third matrix
+    document.WaitTask(document.InsertMultiply(false));
+    document.WaitTask(document.InsertMatrix(false, 2, 2));
+    ASSERT_TRUE(document.ToText() == U"((,),(,))+((,),(,))=((,),(,))*((,),(,))") << ToBasicString(document.ToText());
+    //to the "=" sign: left through the cells and stops of the right part
+    for (int i = 0; i < 8; ++i)
+        document.MoveCaretLeft(false);
+    document.WaitTask(document.MoveCaretLeft(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
+    //shift+right from the graphic sign does not move the caret, a plain right steps onto the first matrix stop
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,2,0 []") << document.GetEditorState().ToString();
+    //the first matrix, then the multiplication sign - one element per press
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,2,1 [[{0,0,0,0,0,0,0,2},0,1]]") << 
+        document.GetEditorState().ToString();
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,2,2 [[{0,0,0,0,0,0,0,2},0,2]]") << 
+        document.GetEditorState().ToString();
+    //the trailing second matrix is selected as a whole, the caret stops right after it;
+    //the fully covered right part is selected as one element
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,2,2,6 [[{0,0,0,0,0,0,0},2,1]]") << document.GetEditorState().ToString();
+    //the next press selects the whole equation as one element, the caret stops right after it
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1 [[{0},0,1]]") << document.GetEditorState().ToString();
+}
+
 }

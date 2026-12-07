@@ -1883,6 +1883,16 @@ bool Elements::GetRightCaretState(CaretState& caret_state, Selection* select)
         }
         return true;
     }
+
+    CaretState last_state;
+    if (select && elements[p - 1]->GetLastCaretState(last_state, nullptr) && caret_state != last_state)
+    {
+        ElementSelection s;
+        if (!selection->Has(elements[p - 1]->id, s) || s.size != elements[p - 1]->elements->Count())
+            select->Add(parent->id, p - 1, 1);
+        caret_state = last_state;
+        return true;
+    }
     return false;
 }
 

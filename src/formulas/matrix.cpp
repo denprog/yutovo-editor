@@ -261,7 +261,8 @@ bool Matrix::GetLeftCaretState(CaretState& caret_state, Selection* select)
     {
         //a bracket is not selected alone - the whole matrix is selected as one element
         caret_state.SetState(id);
-        select->Clear();
+        select->Remove(id, 0, 1);
+        select->Remove(id, elements->Count() - 1, 1);
         select->Add(parent->id, parent->elements->GetChildPos(id), 1);
         return res;
     }

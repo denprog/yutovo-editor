@@ -27,10 +27,10 @@ TEST_F(FormulaTest, vector1)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi></mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi></mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -52,10 +52,10 @@ TEST_F(FormulaTest, vector1)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi></mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi></mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -81,12 +81,12 @@ TEST_F(FormulaTest, vector2)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi>a</mi>"\
-                                    "<mo>+</mo>"\
-                                    "<mi>b</mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi>a</mi>"\
+                                "<mo>+</mo>"\
+                                "<mi>b</mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -164,12 +164,12 @@ TEST_F(FormulaTest, vector4)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi>x</mi>"\
-                                    "<mo>+</mo>"\
-                                    "<mi>1</mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi>x</mi>"\
+                                "<mo>+</mo>"\
+                                "<mi>1</mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -206,12 +206,12 @@ TEST_F(FormulaTest, vector4)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi>x</mi>"\
-                                    "<mo>+</mo>"\
-                                    "<mi>1</mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi>x</mi>"\
+                                "<mo>+</mo>"\
+                                "<mi>1</mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -230,10 +230,10 @@ TEST_F(FormulaTest, vector4)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi></mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi></mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -291,12 +291,12 @@ TEST_F(FormulaTest, vector5)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi>a</mi>"\
-                                    "<mo>+</mo>"\
-                                    "<mi>b</mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi>a</mi>"\
+                                "<mo>+</mo>"\
+                                "<mi>b</mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -358,20 +358,20 @@ TEST_F(FormulaTest, vector6)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi>a</mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi>a</mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi>a</mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi>a</mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -424,12 +424,12 @@ TEST_F(FormulaTest, vector7)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi>a</mi>"\
-                                    "<mo>+</mo>"\
-                                    "<mi>b</mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi>a</mi>"\
+                                "<mo>+</mo>"\
+                                "<mi>b</mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -461,10 +461,10 @@ TEST_F(FormulaTest, vector8)
                 "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
                     "<mrow>"\
                         "<mover accent='true'>"\
-                                "<mrow>"\
-                                    "<mi></mi>"\
-                                "</mrow>"\
-                                "<mo>⃗</mo>"\
+                            "<mrow>"\
+                                "<mi></mi>"\
+                            "</mrow>"\
+                            "<mo>⃗</mo>"\
                         "</mover>"\
                     "</mrow>"\
                 "</math>"\
@@ -622,6 +622,25 @@ TEST_F(SolverVectorTest, vector_arrow_result1)
             "</p>"
         "</body>")
         << document.ToHtml();
+}
+
+//A vector inserted by the button solves through the vector result type
+TEST_F(SolverVectorTest, vector_insert1)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertVectorColumn(true, 3));
+    document.InsertString("1", true);
+    document.MoveCaretRight(false);
+    document.InsertString("2", true);
+    document.MoveCaretRight(false);
+    document.WaitTask(document.InsertString("3", true));
+    document.WaitTask(document.MoveCaretRight(false));
+    document.WaitTask(document.InsertEquation(yutovo_solver::ResultType::VECTOR_REAL, true));
+    document.WaitSolver();
+    std::this_thread::sleep_for(2s);
+    ASSERT_TRUE(document.ToText() == U"((1),(2),(3))=((1.),(2.),(3.))") << ToBasicString(document.ToText());
 }
 
 //Wrap a mid-string selection made right-to-left into the vector (crashed before the wrap was reworked)
