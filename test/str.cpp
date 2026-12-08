@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 #include "mock.h"
+#include "formulas/code_string.h"
 #include <QPainter>
 
 namespace yutovo_test
@@ -3452,6 +3453,109 @@ TEST_F(DocumentTest, fonts41)
         << document.ToHtml();
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(ElementId{0, 2, 0, 0, 0},
         ElementSelectionState{ElementId{0}, 0, 2})) << document.GetEditorState().ToString();
+}
+
+//Subscript toggled off must not come back after formula commands - the format at the row end must not be taken from a subscript string
+TEST_F(DocumentTest, fonts42)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertCode(false, true));
+    document.WaitTask(document.InsertString("f", true));
+    document.WaitTask(document.InsertOpenRoundBracket(true));
+    document.WaitTask(document.InsertString("x", true));
+    document.WaitTask(document.SetSubscript(true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertString("0", true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.SetSubscript(false));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertCloseRoundBracket(true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertPlus(true));
+    std::this_thread::sleep_for(200ms);
+
+    //the pending format stays non-subscript after the bracket and the plus commands
+    StringFormatPtr current;
+    ASSERT_TRUE(document.GetCurrentStringFormat(current));
+    ASSERT_FALSE(current->subscript);
+    document.WaitTask(document.InsertString("f", true));
+    std::this_thread::sleep_for(200ms);
+    auto zero = document.FindByString({0}, U"0");
+    ASSERT_TRUE(zero && zero->type == ElementType::CODE_STRING && ((CodeString*)zero.get())->GetStringFormat()->subscript == true);
+    auto state = document.GetEditorState().caret_state;
+    auto last = document.GetElement(state.GetParent());
+    ASSERT_TRUE(last && last->type == ElementType::CODE_STRING && ((CodeString*)last.get())->GetStringFormat()->subscript == false) <<
+        document.GetEditorState().ToString();
+    ASSERT_TRUE(last->ToText() == U"f") << ToBasicString(last->ToText());
+}
+
+//Subscript toggled off must not come back after formula commands inside a text block
+TEST_F(DocumentTest, fonts43)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertTextBlock(true));
+    document.WaitTask(document.InsertString("f", true));
+    document.WaitTask(document.InsertOpenRoundBracket(true));
+    document.WaitTask(document.InsertString("x", true));
+    document.WaitTask(document.SetSubscript(true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertString("0", true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.SetSubscript(false));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertCloseRoundBracket(true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertPlus(true));
+    std::this_thread::sleep_for(200ms);
+
+    StringFormatPtr current;
+    ASSERT_TRUE(document.GetCurrentStringFormat(current));
+    ASSERT_FALSE(current->subscript);
+    document.WaitTask(document.InsertString("f", true));
+    std::this_thread::sleep_for(200ms);
+    auto zero = document.FindByString({0}, U"0");
+    ASSERT_TRUE(zero && zero->type == ElementType::CODE_STRING && ((CodeString*)zero.get())->GetStringFormat()->subscript == true);
+    auto state = document.GetEditorState().caret_state;
+    auto last = document.GetElement(state.GetParent());
+    ASSERT_TRUE(last && last->type == ElementType::CODE_STRING && ((CodeString*)last.get())->GetStringFormat()->subscript == false) <<
+        document.GetEditorState().ToString();
+    ASSERT_TRUE(last->ToText() == U"f") << ToBasicString(last->ToText());
+}
+
+//Superscript toggled off must not come back after formula commands
+TEST_F(DocumentTest, fonts44)
+{
+    Start(600);
+
+    document.WaitTask(document.InsertCode(false, true));
+    document.WaitTask(document.InsertString("f", true));
+    document.WaitTask(document.InsertOpenRoundBracket(true));
+    document.WaitTask(document.InsertString("x", true));
+    document.WaitTask(document.SetSuperscript(true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertString("0", true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.SetSuperscript(false));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertCloseRoundBracket(true));
+    std::this_thread::sleep_for(200ms);
+    document.WaitTask(document.InsertPlus(true));
+    std::this_thread::sleep_for(200ms);
+
+    StringFormatPtr current;
+    ASSERT_TRUE(document.GetCurrentStringFormat(current));
+    ASSERT_FALSE(current->superscript);
+    document.WaitTask(document.InsertString("f", true));
+    std::this_thread::sleep_for(200ms);
+    auto zero = document.FindByString({0}, U"0");
+    ASSERT_TRUE(zero && zero->type == ElementType::CODE_STRING && ((CodeString*)zero.get())->GetStringFormat()->superscript == true);
+    auto state = document.GetEditorState().caret_state;
+    auto last = document.GetElement(state.GetParent());
+    ASSERT_TRUE(last && last->type == ElementType::CODE_STRING && ((CodeString*)last.get())->GetStringFormat()->superscript == false) <<
+        document.GetEditorState().ToString();
+    ASSERT_TRUE(last->ToText() == U"f") << ToBasicString(last->ToText());
 }
 
 TEST_F(DocumentTest, delete1)

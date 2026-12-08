@@ -2518,6 +2518,9 @@ void Document::UpdateFormats()
             ElementPtr str = GetElement(c.id);
             if (str && IsString(str) && str->level > 1)
                 f.size += (str->level - 1) * 2;
+            //subscript/superscript is a run-level decoration of the typed strings, formula elements are always at the base level
+            f.subscript = false;
+            f.superscript = false;
             ChangeCurrentFormulaFormat(string_formats->GetFormat(f));
         }
     }
@@ -2947,6 +2950,9 @@ bool Document::GetStringFormat(const ElementId id, StringFormat& format)
                 {
                     auto f = s->GetStringFormat();
                     format = *f;
+                    //subscript/superscript is a run-level decoration, it does not continue past the row boundary
+                    format.subscript = false;
+                    format.superscript = false;
                     return true;
                 }
             }
@@ -2961,6 +2967,8 @@ bool Document::GetStringFormat(const ElementId id, StringFormat& format)
                 {
                     auto f = s->GetStringFormat();
                     format = *f;
+                    format.subscript = false;
+                    format.superscript = false;
                     return true;
                 }
             }
