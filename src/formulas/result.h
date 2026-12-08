@@ -28,6 +28,7 @@ public:
 
     virtual void Draw() const;
     virtual void UpdateRect(bool with_elements = true);
+    virtual void UpdateDrawRect();
 
     virtual bool GetFirstCaretState(CaretState& caret_state, Selection* select);
     virtual bool GetLastCaretState(CaretState& caret_state, Selection* select);

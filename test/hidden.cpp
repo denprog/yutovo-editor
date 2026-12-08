@@ -571,4 +571,83 @@ TEST_F(HiddenTest, hidden7)
     ASSERT_TRUE(document.ToText() == U"a=7\na+1=8.") << ToBasicString(document.ToText());
 }
 
+//Two collapsed results of one code block revealed in turn, then two undos - the content below the block must stay intact
+TEST_F(HiddenTest, hidden19)
+{
+    Start(600);
+
+    document.Load("../../test/tests/hidden_two_results.yut");
+    document.WaitLoad();
+    document.WaitSolver();
+    std::this_thread::sleep_for(1s);
+
+    ElementId r1{0, 0, 0, 0, 2, 0, 0, 2, 0};
+    ElementId r2{0, 0, 0, 0, 3, 0, 0, 2, 0};
+    ElementPtr e1 = document.GetElement(r1);
+    ElementPtr e2 = document.GetElement(r2);
+    ASSERT_TRUE(e1 && e1->type == ElementType::AUTO_RESULT && ((ResultRow*)e1.get())->IsHidden());
+    ASSERT_TRUE(e2 && e2->type == ElementType::AUTO_RESULT && ((ResultRow*)e2.get())->IsHidden());
+
+    std::vector<std::pair<std::string, Rect>> drawn;
+    std::vector<Rect> cleared;
+    ON_CALL(window_mock, DrawText(::testing::_, ::testing::_, ::testing::_, ::testing::_, ::testing::_, ::testing::_)).
+        WillByDefault([&drawn](const std::string& text, const StringFormatPtr&, const Rect& rect, const Color, const Color, const bool)
+        {
+            if (!text.empty())
+                drawn.push_back({text, rect});
+        });
+    ON_CALL(window_mock, ClearRect(::testing::_, ::testing::_, ::testing::_, ::testing::_, ::testing::_)).
+        WillByDefault([&cleared](const int x1, const int y1, const int width, const int height, const Color)
+        {
+            cleared.push_back(Rect{x1, y1, width, height});
+        });
+
+    document.WaitTask(document.ShowHiddenResult(r1, true));
+    document.WaitTask(document.ShowHiddenResult(r2, true));
+    ASSERT_TRUE(document.ToHtml().find("Show result") == std::string::npos) << document.ToHtml();
+
+    drawn.clear();
+    document.Undo();
+    document.WaitUndo();
+    document.Undo();
+    document.WaitUndo();
+    ASSERT_TRUE(document.ToHtml().find("Show result") != std::string::npos) << document.ToHtml();
+
+    //the undo replaced the result subtrees - re-fetch the live elements
+    e1 = document.GetElement(r1);
+    e2 = document.GetElement(r2);
+    ASSERT_TRUE(e1 && ((ResultRow*)e1.get())->IsHidden() && e2 && ((ResultRow*)e2.get())->IsHidden());
+
+    //the paragraphs below the block are drawn at their shifted-up positions (the bottom paragraph starts with 'З')
+    bool bottom_drawn = false;
+    for (auto& d : drawn)
+        if (d.first == "\xd0\x97" && d.second.top > 150)
+            bottom_drawn = true;
+    ASSERT_TRUE(bottom_drawn) << "the bottom paragraph is not drawn after the undos";
+
+    //the undos re-solve the restored equations and lay out the hidden content - wait until it is there
+    for (int i = 0; i < 100; ++i)
+    {
+        ElementPtr r = document.GetElement(r2);
+        if (r && r->elements->Count() > 0 && r->elements->Get(0)->rect.height > r->GetAbsoluteRect().height)
+            break;
+        std::this_thread::sleep_for(100ms);
+    }
+    ASSERT_TRUE(e2->elements->Count() > 0 && e2->elements->Get(0)->rect.height > e2->GetAbsoluteRect().height) <<
+        "the hidden content is not laid out";
+
+    cleared.clear();
+    document.WaitTask(document.Redraw(ElementId{0, 0, 0, 0, 3}, false)); //the first redraw claims the update region
+    ASSERT_TRUE(e2->draw_rect == e2->GetAbsoluteRect()) << "the collapsed box draw_rect is inflated to its hidden content";
+    document.WaitTask(document.Redraw(ElementId{0, 0, 0, 0, 3}, false)); //the second redraw clears what was claimed
+    Rect block_rect = document.GetElement(ElementId{0, 0, 0, 0})->GetAbsoluteRect();
+    std::string dump;
+    for (auto& c : cleared)
+    {
+        dump += " clear(" + std::to_string(c.left) + "," + std::to_string(c.top) + "," +
+            std::to_string(c.width) + "," + std::to_string(c.height) + ")";
+        ASSERT_TRUE(c.top + c.height <= block_rect.top + block_rect.height + 2) << "the clear rect reaches below the code block" << dump;
+    }
+}
+
 }

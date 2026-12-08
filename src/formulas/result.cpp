@@ -119,6 +119,17 @@ void ResultRow::UpdateRect(bool with_elements)
     Element::UpdateRect(with_elements);
 }
 
+void ResultRow::UpdateDrawRect()
+{
+    if (!hidden)
+    {
+        Element::UpdateDrawRect();
+        return;
+    }
+    //the collapsed box draws only the label - the content rows are not drawn and must not inflate the update region
+    draw_rect = GetAbsoluteRect();
+}
+
 bool ResultRow::GetFirstCaretState(CaretState& caret_state, Selection* select)
 {
     if (hidden)
