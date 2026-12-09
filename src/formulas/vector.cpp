@@ -132,7 +132,7 @@ bool Vector::Remake(bool with_elements)
 
 bool Vector::GetFirstCaretState(CaretState& caret_state, Selection* select)
 {
-    //entering from the left first stops on the arrow, from there the row is entered
+    //entering the element first stops on the arrow, from there the row is entered
     caret_state.SetState(GetShape()->id);
     return true;
 }
@@ -143,33 +143,24 @@ bool Vector::GetLastCaretState(CaretState& caret_state, Selection* select)
     return GetRow()->GetLastCaretState(caret_state, select);
 }
 
-bool Vector::HasCaretState()
-{
-    //no own stop: entering from the left goes straight onto the arrow
-    return false;
-}
-
 bool Vector::IsOnArrow(const CaretState& caret_state) const
 {
     return caret_state.id == GetShape()->id;
 }
 
-bool Vector::IsInsideArrow(const CaretState& caret_state) const
-{
-    return caret_state.IsInsideElement(GetShape()->id);
-}
-
 bool Vector::CaretOnChild() const
 {
     return caret->IsOnElement(GetShape()->id) || caret->IsOnElement(GetRow()->id) ||
-        caret->IsInsideElement(GetShape()->id) || caret->IsInsideElement(GetRow()->id);
+        caret->IsInsideElement(GetRow()->id);
 }
 
 bool Vector::GetLeftCaretState(CaretState& caret_state, Selection* select)
 {
-    if (!select && (caret->IsOnElement(GetShape()->id) || caret->IsInsideElement(GetShape()->id)))
+    //decisions follow the passed state - a state walk with another position must not depend on the caret
+    //(the mouse-selection anchor resolution steps states while the caret stands elsewhere)
+    if (!select && IsOnArrow(caret_state))
     {
-        //from the arrow straight out of the element
+        //from the arrow left leaves through the element state - the stop before the whole vector
         caret_state.SetState(id);
         return true;
     }
@@ -178,15 +169,15 @@ bool Vector::GetLeftCaretState(CaretState& caret_state, Selection* select)
         return false;
 
     bool res = Formula::GetLeftCaretState(caret_state, select);
-    if (res && select && caret_state.id == GetShape()->id)
+    if (res && select && IsOnArrow(caret_state))
     {
         //the arrow is never selected alone - the whole vector is selected as one element
         caret_state.SetState(id);
-        select->Clear();
+        select->Remove(id, 0, 1);
         select->Add(parent->id, parent->elements->GetChildPos(id), 1);
         return res;
     }
-    if (res && !select && (IsOnArrow(caret_state) || IsInsideArrow(caret_state)))
+    if (res && !select && IsOnArrow(caret_state))
     {
         caret_state.SetState(GetShape()->id);
         return true;
@@ -196,48 +187,32 @@ bool Vector::GetLeftCaretState(CaretState& caret_state, Selection* select)
 
 bool Vector::GetRightCaretState(CaretState& caret_state, Selection* select)
 {
-    if (!select && (caret->IsOnElement(GetShape()->id) || caret->IsInsideElement(GetShape()->id)))
+    if (!select && IsOnArrow(caret_state))
     {
         //from the arrow straight into the content row
-        CaretState c;
-        if (GetRow()->GetFirstCaretState(c, select))
-        {
-            caret_state = c;
-            return true;
-        }
-        return false;
+        return GetRow()->GetFirstCaretState(caret_state, select);
     }
 
     if (select && CaretOnChild())
         return false;
 
     bool res = Formula::GetRightCaretState(caret_state, select);
-    if (res && select && caret_state.id == GetShape()->id)
+    if (res && select && IsOnArrow(caret_state))
     {
         //the arrow is never selected alone - the whole vector is selected as one element
         caret_state.SetState(id);
-        select->Clear();
+        select->Remove(id, 0, 1);
         select->Add(parent->id, parent->elements->GetChildPos(id), 1);
         return res;
-    }
-    if (res && !select && (IsOnArrow(caret_state) || IsInsideArrow(caret_state)))
-    {
-        CaretState c;
-        if (GetRow()->GetFirstCaretState(c, select))
-        {
-            caret_state = c;
-            return true;
-        }
-        return false;
     }
     return res;
 }
 
 bool Vector::GetWordLeftCaretState(CaretState& caret_state, Selection* select)
 {
-    if (!select && (caret->IsOnElement(GetShape()->id) || caret->IsInsideElement(GetShape()->id)))
+    if (!select && IsOnArrow(caret_state))
     {
-        //from the arrow straight out of the element
+        //from the arrow left leaves through the element state - the stop before the whole vector
         caret_state.SetState(id);
         return true;
     }
@@ -246,14 +221,14 @@ bool Vector::GetWordLeftCaretState(CaretState& caret_state, Selection* select)
         return false;
 
     bool res = Formula::GetWordLeftCaretState(caret_state, select);
-    if (res && select && caret_state.id == GetShape()->id)
+    if (res && select && IsOnArrow(caret_state))
     {
         caret_state.SetState(id);
-        select->Clear();
+        select->Remove(id, 0, 1);
         select->Add(parent->id, parent->elements->GetChildPos(id), 1);
         return res;
     }
-    if (res && !select && (IsOnArrow(caret_state) || IsInsideArrow(caret_state)))
+    if (res && !select && IsOnArrow(caret_state))
     {
         caret_state.SetState(GetShape()->id);
         return true;
@@ -263,39 +238,25 @@ bool Vector::GetWordLeftCaretState(CaretState& caret_state, Selection* select)
 
 bool Vector::GetWordRightCaretState(CaretState& caret_state, Selection* select)
 {
-    if (!select && (caret->IsOnElement(GetShape()->id) || caret->IsInsideElement(GetShape()->id)))
+    if (!select && IsOnArrow(caret_state))
     {
         //from the arrow straight into the content row
-        CaretState c;
-        if (GetRow()->GetFirstCaretState(c, select))
-        {
-            caret_state = c;
-            return true;
-        }
-        return false;
+        return GetRow()->GetFirstCaretState(caret_state, select);
     }
 
     if (select && CaretOnChild())
         return false;
 
     bool res = Formula::GetWordRightCaretState(caret_state, select);
-    if (res && select && caret_state.id == GetShape()->id)
+    if (res && select && IsOnArrow(caret_state))
     {
         caret_state.SetState(id);
-        select->Clear();
+        select->Remove(id, 0, 1);
         select->Add(parent->id, parent->elements->GetChildPos(id), 1);
         return res;
     }
-    if (res && !select && (IsOnArrow(caret_state) || IsInsideArrow(caret_state)))
-    {
-        CaretState c;
-        if (GetRow()->GetFirstCaretState(c, select))
-        {
-            caret_state = c;
-            return true;
-        }
-        return false;
-    }
+    if (res && !select && IsOnArrow(caret_state))
+        return GetRow()->GetFirstCaretState(caret_state, select);
     return res;
 }
 

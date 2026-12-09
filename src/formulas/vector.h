@@ -38,7 +38,6 @@ public:
 
     virtual bool GetFirstCaretState(CaretState& caret_state, Selection* select);
     virtual bool GetLastCaretState(CaretState& caret_state, Selection* select);
-    virtual bool HasCaretState();
     virtual bool GetLeftCaretState(CaretState& caret_state, Selection* select);
     virtual bool GetRightCaretState(CaretState& caret_state, Selection* select);
     virtual bool GetWordLeftCaretState(CaretState& caret_state, Selection* select);
@@ -65,7 +64,6 @@ protected:
     Shape* GetShape() const; //the arrow above the row
     CodeRow<>* GetRow() const; //the vector content row
     bool IsOnArrow(const CaretState& caret_state) const; //the state stands on the arrow
-    bool IsInsideArrow(const CaretState& caret_state) const; //the state stands inside the arrow
     bool CaretOnChild() const; //the caret stands on or inside one of the children
 
 protected:

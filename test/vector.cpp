@@ -106,7 +106,7 @@ TEST_F(FormulaTest, vector2)
     ASSERT_TRUE(document.ToText() == U"a+b") << ToBasicString(document.ToText());
 }
 
-//The arrow is the first stop entering from the left; the row is entered from it
+//The stops left of the row are the arrow and then the whole vector itself; the row is entered from the arrow
 TEST_F(FormulaTest, vector3)
 {
     Start(600);
@@ -115,29 +115,28 @@ TEST_F(FormulaTest, vector3)
     document.InsertString(U"a", true);
     document.WaitTask(document.MoveCaretLeft(false)); //before "a", still inside the vector row
     const std::string row_start = document.GetEditorState().ToString();
-
-    //leaving left: the single stop left of the row is the arrow shape - Backspace there dissolves the vector
+    //leaving left: the stop left of the row is the arrow - Backspace there dissolves the vector
     document.WaitTask(document.MoveCaretLeft(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0 []") << document.GetEditorState().ToString();
-
-    //from the arrow right goes straight into the row
+    //from the arrow left leaves through the stop before the whole vector
+    document.WaitTask(document.MoveCaretLeft(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0 []") << document.GetEditorState().ToString();
+    //right returns to the arrow, from the arrow right goes straight into the row
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0 []") << document.GetEditorState().ToString();
     document.WaitTask(document.MoveCaretRight(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == row_start)
         << document.GetEditorState().ToString() << " != " << row_start;
-
     //one right from the row end leaves the element into the containing row
     document.WaitTask(document.MoveCaretEnd(false));
     document.WaitTask(document.MoveCaretRight(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
-
     //an equation can be appended right away - it swallows the vector into the left part
     document.WaitTask(document.InsertEquation(yutovo_solver::ResultType::AUTO, true));
     ASSERT_TRUE(document.ToText() == U"a=~") << ToBasicString(document.ToText());
-
     //a single left press from the equation returns to the same position after the vector
     document.WaitTask(document.MoveCaretLeft(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0,1 []") << document.GetEditorState().ToString();
-
     //entering from the right returns straight into the row end - no stop on the arrow
     //(the vector id got one component longer when the equation swallowed it)
     document.WaitTask(document.MoveCaretLeft(false));
@@ -258,13 +257,10 @@ TEST_F(FormulaTest, vector5)
     document.WaitTask(document.InsertString(U"b", true));
     ASSERT_TRUE(document.ToText() == U"a+b") << ToBasicString(document.ToText());
 
-    //one left from the row start stands on the arrow shape - Backspace there dissolves the vector
+    //Backspace on the arrow dissolves the vector - the content returns into the containing row
     document.MoveCaretHome(false);
     document.WaitTask(document.MoveCaretLeft(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0 []") << document.GetEditorState().ToString();
-    document.WaitTask(document.DeleteElements(true, true));
-
-    //Backspace on the arrow dissolves the vector - the content returns into the containing row
     document.WaitTask(document.DeleteElements(true, true));
     ASSERT_TRUE(document.ToText() == U"a+b") << ToBasicString(document.ToText());
     ASSERT_TRUE(document.ToHtml() ==
@@ -309,7 +305,7 @@ TEST_F(FormulaTest, vector5)
     std::this_thread::sleep_for(200ms);
     ASSERT_TRUE(document.ToText() == U"a+b") << ToBasicString(document.ToText());
 
-    //an empty vector dissolves back into the empty code row - like deleting any other lone formula
+    //an empty vector dissolves from the arrow stop left of its content row
     document.WaitTask(document.New());
     document.WaitTask(document.InsertVectorElement(true)); //the caret starts at the empty row start
     document.WaitTask(document.MoveCaretLeft(false)); //the arrow
@@ -345,7 +341,8 @@ TEST_F(FormulaTest, vector6)
     document.InsertString(U"a", true);
     document.WaitTask(document.MoveCaretRight(false)); //the stop after the vector
     document.WaitTask(document.MoveCaretLeft(true)); //select the whole vector
-    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0 [[{0},0,1]]") << document.GetEditorState().ToString();
+    //the lone vector of the block raises the selection to the block level, the caret stays before the vector
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0 [[{0},0,1]]") << document.GetEditorState().ToString();
 
     document.WaitTask(document.Copy(clipboard_json, clipboard_text));
     document.WaitTask(document.MoveCaretRight(false));
@@ -438,8 +435,10 @@ TEST_F(FormulaTest, vector7)
         "</body>") <<
         document.ToHtml();
 
-    //after the load entering from the left stops on the arrow first, the second right enters the row
+    //after the load entering from the left stops before the vector, then on the arrow, then enters the row
     document.WaitTask(document.MoveCaretHome(false));
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0 []") << document.GetEditorState().ToString();
     document.WaitTask(document.MoveCaretRight(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0 []") << document.GetEditorState().ToString();
     document.WaitTask(document.MoveCaretRight(false));
@@ -522,7 +521,7 @@ TEST_F(FormulaTest, vector9)
     ASSERT_TRUE(vector_el != nullptr);
     ASSERT_TRUE(vector_el->elements->Get(1)->level == vector_el->level) << "the vector row level is shrunk";
 
-    //walk left out of the vector: the row start is preceded by the arrow
+    //walk left out of the vector: the row start is preceded by the arrow, the arrow by the vector itself
     document.WaitTask(document.MoveCaretHome(false)); //the vector row start
     document.WaitTask(document.MoveCaretLeft(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2,0 []") << document.GetEditorState().ToString(); //the arrow
@@ -531,11 +530,13 @@ TEST_F(FormulaTest, vector9)
     document.WaitTask(document.MoveCaretLeft(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1 []") << document.GetEditorState().ToString(); //the plus before the vector
 
-    //the full pass right: entering the vector from the left stops on the arrow first
+    //the full pass right: entering the vector from the left stops before it first
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2 []") << document.GetEditorState().ToString(); //the vector itself
+
+    //then on the arrow, from the arrow into the row, then across the three inner elements a, +, b
     document.WaitTask(document.MoveCaretRight(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2,0 []") << document.GetEditorState().ToString(); //the arrow
-
-    //from the arrow into the row, then across the three inner elements a, +, b
     document.WaitTask(document.MoveCaretRight(false));
     ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2,1,0,0 []") << document.GetEditorState().ToString(); //before "a"
     document.WaitTask(document.MoveCaretRight(false));
@@ -641,6 +642,206 @@ TEST_F(SolverVectorTest, vector_insert1)
     document.WaitSolver();
     std::this_thread::sleep_for(2s);
     ASSERT_TRUE(document.ToText() == U"((1),(2),(3))=((1.),(2.),(3.))") << ToBasicString(document.ToText());
+}
+
+//Rightward selection over |V|: the caret passes the stop before the vector, the vector is selected as a whole
+TEST_F(FormulaTest, vector11)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertModuleBrackets(true));
+    document.WaitTask(document.InsertVectorElement(true));
+    document.InsertString(U"a", true);
+
+    //the caret on the left module bracket
+    for (int i = 0; i < 4; ++i)
+        document.WaitTask(document.MoveCaretLeft(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0 []") << document.GetEditorState().ToString();
+
+    //one shift+right: the bracket is selected, the caret stands before the whole vector
+    document.WaitTask(document.MoveCaretRight(true));
+    std::cout << "shift+right 0: " << document.GetEditorState().ToString() << std::endl;
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1 [[{0,0,0,0,0,0},0,1]]") << document.GetEditorState().ToString();
+
+    //the next shift+right selects the vector as one element - not the arrow alone
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2 [[{0,0,0,0,0,0},0,2]]") << document.GetEditorState().ToString();
+    ASSERT_TRUE(document.ToText() == U"|a|") << ToBasicString(document.ToText());
+
+    //the selection keeps growing to the whole row
+    document.WaitTask(document.MoveCaretRight(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,3 [[{0},0,1]]") << document.GetEditorState().ToString();
+
+    //a plain right press collapses the selection - the row end is the line end, the caret leaves the block
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,1 []") << document.GetEditorState().ToString();
+}
+
+//Leftward selection from the position after the close bracket: the vector is selected as a whole
+TEST_F(FormulaTest, vector12)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertModuleBrackets(true));
+    document.WaitTask(document.InsertVectorElement(true));
+    document.InsertString(U"a", true);
+    //the position after the close bracket - the code row end
+    document.WaitTask(document.MoveCaretHome(false)); //the line start - on the code block
+    document.WaitTask(document.MoveCaretRight(false)); //enter the code row onto the left bracket
+    document.WaitTask(document.MoveCaretEnd(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,3 []") << document.GetEditorState().ToString();
+    //one shift+left: the close bracket is selected
+    document.WaitTask(document.MoveCaretLeft(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2 [[{0,0,0,0,0,0},2,1]]") << document.GetEditorState().ToString();
+    //the next shift+left grabs the whole vector - the caret stands before it
+    document.WaitTask(document.MoveCaretLeft(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1 [[{0,0,0,0,0,0},1,2]]") << document.GetEditorState().ToString();
+    ASSERT_TRUE(document.ToText() == U"|a|") << ToBasicString(document.ToText());
+    //the left bracket joins the selection
+    document.WaitTask(document.MoveCaretLeft(true));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0 [[{0},0,1]]") << document.GetEditorState().ToString();
+}
+
+//The mouse drag selection over |V| must not hang - also with the caret standing on the arrow (a click)
+TEST_F(FormulaTest, vector13)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertModuleBrackets(true));
+    document.WaitTask(document.InsertVectorElement(true));
+    document.InsertString(U"a", true);
+
+    //the caret on the left module bracket
+    for (int i = 0; i < 4; ++i)
+        document.WaitTask(document.MoveCaretLeft(false));
+
+    ElementPtr open_bracket = document.FindByType(ElementId{0}, ElementType::OPEN_MODULE_BRACKET);
+    ASSERT_TRUE(open_bracket != nullptr);
+    Rect anchor_rect = open_bracket->GetAbsoluteRect();
+    int ax = (anchor_rect.left + anchor_rect.GetRight()) / 2;
+    int ay = (anchor_rect.top + anchor_rect.GetBottom()) / 2;
+
+    ElementPtr close_bracket = document.FindByType(ElementId{0}, ElementType::CLOSE_MODULE_BRACKET);
+    ASSERT_TRUE(close_bracket != nullptr);
+    Rect end_rect = close_bracket->GetAbsoluteRect();
+    int ex = end_rect.GetRight() + 20;
+    int ey = (end_rect.top + end_rect.GetBottom()) / 2;
+
+    //the drag over the whole construction completes - the loop of the select task must advance
+    uint t = document.Select(ax, ay, ex, ey);
+    document.WaitTask(t);
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,1 [[{0},0,1]]") << document.GetEditorState().ToString();
+
+    //the pre-state of the original hang: the caret clicked onto the arrow,
+    //then the anchor resolution of a new drag walks the states with the caret standing on the arrow
+    ElementPtr vector_el = document.FindByType(ElementId{0}, ElementType::VECTOR);
+    ASSERT_TRUE(vector_el != nullptr);
+    Rect arrow_rect = vector_el->elements->Get(0)->GetAbsoluteRect();
+    document.WaitTask(document.MoveCaret((arrow_rect.left + arrow_rect.GetRight()) / 2, (arrow_rect.top + arrow_rect.GetBottom()) / 2, false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,1,0 []") << document.GetEditorState().ToString();
+
+    t = document.Select(ax, ay, ex, ey);
+    document.WaitTask(t);
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,1 [[{0},0,1]]") << document.GetEditorState().ToString();
+}
+
+//The plain walk left-to-right stops before the vector first - also when the vector sits in a fraction
+TEST_F(FormulaTest, vector14)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.InsertString(U"x", true);
+    document.WaitTask(document.InsertPlus(true));
+    document.WaitTask(document.InsertVectorElement(true));
+    document.InsertString(U"a", true);
+
+    //from the plus one right stops before the vector, the next right the arrow, then the row
+    document.MoveCaretHome(false);
+    document.WaitTask(document.MoveCaretEnd(false));
+    for (int i = 0; i < 4; ++i)
+    {
+        document.WaitTask(document.MoveCaretLeft(false));
+        std::cout << "left " << i << ": " << document.GetEditorState().ToString() << std::endl;
+    }
+    document.WaitTask(document.MoveCaretRight(false));
+    std::cout << "right 0: " << document.GetEditorState().ToString() << std::endl;
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2 []") << document.GetEditorState().ToString(); //before the vector
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2,0 []") << document.GetEditorState().ToString(); //the arrow
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,2,1,0,0 []") << document.GetEditorState().ToString(); //inside the row
+
+    //the vector in the numerator of a fraction
+    document.WaitTask(document.New());
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertDivision(true));
+    document.WaitTask(document.InsertVectorElement(true)); //the caret starts in the numerator
+    document.WaitTask(document.InsertString(U"a", true));
+    for (int i = 0; i < 3; ++i)
+    {
+        document.WaitTask(document.MoveCaretRight(false)); //leave the vector, the bar, into the denominator
+        std::cout << "frac right " << i << ": " << document.GetEditorState().ToString() << std::endl;
+    }
+    document.WaitTask(document.InsertString(U"b", true));
+    ASSERT_TRUE(document.ToText() == U"(a)/(b)") << ToBasicString(document.ToText());
+
+    //enter the fraction from the left: the pass stops on the fraction, then before the vector in the numerator,
+    //then on the arrow, then enters its row - the caret never jumps straight onto the arrow from the left
+    document.WaitTask(document.MoveCaretToDocumentBegin(false));
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0 []") << document.GetEditorState().ToString(); //the fraction
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0,0 []") << document.GetEditorState().ToString(); //before the vector
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0,0,0 []") << document.GetEditorState().ToString(); //the arrow
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,0,0,1,0,0 []") << document.GetEditorState().ToString(); //inside its row
+}
+
+//A click over the arrow band places the caret on the arrow: right enters the row, Backspace dissolves the vector
+TEST_F(FormulaTest, vector15)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.WaitTask(document.InsertVectorElement(true));
+    document.InsertString(U"a", true);
+
+    ElementPtr vector_el = document.FindByType(ElementId{0}, ElementType::VECTOR);
+    ASSERT_TRUE(vector_el != nullptr);
+    Rect arrow_rect = vector_el->elements->Get(0)->GetAbsoluteRect();
+    document.WaitTask(document.MoveCaret((arrow_rect.left + arrow_rect.GetRight()) / 2, (arrow_rect.top + arrow_rect.GetBottom()) / 2, false));
+    std::cout << "after arrow click: " << document.GetEditorState().ToString() << std::endl;
+
+    //right from the arrow enters the content row
+    document.WaitTask(document.MoveCaretRight(false));
+    ASSERT_TRUE(document.GetEditorState().ToString() == "0,0,0,0,0,0,0,1,0,0 []") << document.GetEditorState().ToString();
+
+    //back onto the arrow - Backspace dissolves the vector, the content stays in the containing row
+    document.WaitTask(document.MoveCaretLeft(false));
+    std::cout << "back on arrow: " << document.GetEditorState().ToString() << std::endl;
+    document.WaitTask(document.DeleteElements(true, true));
+    ASSERT_TRUE(document.ToText() == U"a") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"\
+            "<p>"\
+                "<math xmlns='http://www.w3.org/1998/Math/MathML'>"\
+                    "<mrow>"\
+                        "<mi>a</mi>"\
+                    "</mrow>"\
+                "</math>"\
+            "</p>"\
+        "</body>") <<
+        document.ToHtml();
+
+    document.Undo();
+    document.WaitUndo();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(document.ToText() == U"a") << ToBasicString(document.ToText());
 }
 
 //Wrap a mid-string selection made right-to-left into the vector (crashed before the wrap was reworked)
