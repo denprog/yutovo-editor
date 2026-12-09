@@ -2719,6 +2719,36 @@ TEST_F(SolverAutoTest, vectors1)
     ASSERT_TRUE(document.ToText() == U"dot((1,2),(3,4))=11.") << ToBasicString(document.ToText());
 }
 
+//The angle between vectors carries the radian measure and converts to degrees
+TEST_F(SolverAutoTest, vector_angle1)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.InsertString("angle", true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("1", true);
+    document.InsertComma(true);
+    document.InsertString("0", true);
+    document.InsertCloseRoundBracket(true);
+    document.InsertComma(true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("0", true);
+    document.InsertComma(true);
+    document.InsertString("1", true);
+    document.InsertCloseRoundBracket(true);
+    document.InsertCloseRoundBracket(true);
+    document.WaitTask(document.InsertEquation(ResultType::AUTO, true));
+    document.WaitSolver();
+    std::this_thread::sleep_for(2s);
+    ASSERT_TRUE(document.ToText() == U"angle((1,0),(0,1))=1.571(rad)") << ToBasicString(document.ToText());
+
+    document.WaitTask(document.SetAngleMeasure({0, 0, 0, 0, 0, 0, 0, 2, 0, 0}, AngleMeasure::Radian, AngleMeasure::Degree, true));
+    document.WaitSolver();
+    ASSERT_TRUE(document.ToText() == U"angle((1,0),(0,1))=90.(deg)") << ToBasicString(document.ToText());
+}
+
 //Solve with a list
 TEST_F(SolverAutoTest, lists1)
 {

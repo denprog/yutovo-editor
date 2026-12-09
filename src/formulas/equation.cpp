@@ -408,6 +408,22 @@ bool Equation::SetConfig(int precision, int exp, AngleMeasure default_angle_meas
         SymbolicComplexResult* r = (SymbolicComplexResult*)result.get();
         return r->SetConfig(precision, exp, default_angle_measure, result_angle_measure);
     }
+    case ElementType::VECTOR_REAL_RESULT:
+    {
+        caret->SetState(id, 1, true);
+        if (with_undo)
+            document->StoreUndo(id);
+        VectorRealResult* r = (VectorRealResult*)result.get();
+        return r->SetConfig(precision, exp, default_angle_measure, result_angle_measure);
+    }
+    case ElementType::VECTOR_COMPLEX_RESULT:
+    {
+        caret->SetState(id, 1, true);
+        if (with_undo)
+            document->StoreUndo(id);
+        VectorComplexResult* r = (VectorComplexResult*)result.get();
+        return r->SetConfig(precision, exp, default_angle_measure, result_angle_measure);
+    }
     default:
         return false;
     }

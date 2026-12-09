@@ -264,6 +264,81 @@ TEST_F(SolverVectorTest, solver6)
     ASSERT_TRUE(ToBasicString(document.ToText()).find("=Incorrect operation") != std::string::npos) << ToBasicString(document.ToText());
 }
 
+//The angle between vectors carries the radian measure and converts to degrees
+TEST_F(SolverVectorTest, vector_angle1)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.InsertString("angle", true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("1", true);
+    document.InsertComma(true);
+    document.InsertString("0", true);
+    document.InsertCloseRoundBracket(true);
+    document.InsertComma(true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("0", true);
+    document.InsertComma(true);
+    document.InsertString("1", true);
+    document.InsertCloseRoundBracket(true);
+    document.InsertCloseRoundBracket(true);
+    document.WaitTask(document.InsertEquation(ResultType::VECTOR_REAL, true));
+    document.WaitSolver();
+    std::this_thread::sleep_for(2s);
+    ASSERT_TRUE(document.ToText() == U"angle((1,0),(0,1))=1.571(rad)") << ToBasicString(document.ToText());
+
+    document.WaitTask(document.SetAngleMeasure({0, 0, 0, 0, 0, 0, 0, 2, 0, 0}, AngleMeasure::Radian, AngleMeasure::Degree, true));
+    document.WaitSolver();
+    ASSERT_TRUE(document.ToText() == U"angle((1,0),(0,1))=90.(deg)") << ToBasicString(document.ToText());
+}
+
+//The scalar functions of the element type are available inside vector literal elements (the user's sqrt case)
+TEST_F(SolverVectorTest, vector_functions1)
+{
+    Start(600);
+
+    document.InsertCode(false, true);
+    document.InsertString("a", true);
+    document.InsertAssignment(true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("1", true);
+    document.InsertComma(true);
+    document.InsertString("0", true);
+    document.InsertCloseRoundBracket(true);
+    document.WaitSolver();
+    document.MoveCaretRight(false);
+    document.InsertParagraph(true);
+
+    document.InsertCode(false, true);
+    document.InsertString("b", true);
+    document.InsertAssignment(true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("1", true);
+    document.InsertComma(true);
+    document.InsertString("sqrt", true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("3", true);
+    document.InsertCloseRoundBracket(true);
+    document.InsertCloseRoundBracket(true);
+    document.WaitSolver();
+    document.MoveCaretRight(false);
+    document.InsertParagraph(true);
+
+    document.InsertCode(false, true);
+    document.InsertString("angle", true);
+    document.InsertOpenRoundBracket(true);
+    document.InsertString("a", true);
+    document.InsertComma(true);
+    document.InsertString("b", true);
+    document.InsertCloseRoundBracket(true);
+    document.WaitTask(document.InsertEquation(ResultType::VECTOR_REAL, true));
+    document.WaitSolver();
+    std::this_thread::sleep_for(2s);
+    ASSERT_TRUE(document.ToText() == U"a=(1,0)\nb=(1,sqrt(3))\nangle(a,b)=1.047(rad)") << ToBasicString(document.ToText());
+}
+
 //Editing the input after the result recomputes the vector
 TEST_F(SolverVectorTest, vector_edit1)
 {

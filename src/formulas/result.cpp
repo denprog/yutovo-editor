@@ -2182,6 +2182,13 @@ void VectorRealResult::PutResult(Result& result)
             AddNumber(mantissa);
             AddExponent(exponent);
             PutUnit(result.values[0]);
+            if (config.show_angle_measure)
+            {
+                std::string angle_measure = AngleMeasureToString(result.values[0].angle_measure);
+                with_angle_measure = !angle_measure.empty();
+                if (!angle_measure.empty())
+                    AddElement(ElementPtr(new CodeString(this, "(" + angle_measure + ")", GetStringFormat())));
+            }
         }
         else if (!result.values.empty())
         {
@@ -2194,6 +2201,12 @@ void VectorRealResult::PutResult(Result& result)
                 AddNumber(mantissa);
                 AddExponent(exponent);
                 PutUnit(result.values[i]);
+                if (config.show_angle_measure)
+                {
+                    std::string angle_measure = AngleMeasureToString(result.values[i].angle_measure);
+                    if (!angle_measure.empty())
+                        AddElement(ElementPtr(new CodeString(this, "(" + angle_measure + ")", GetStringFormat())));
+                }
                 MoveCurRowElements(matrix->elements->Get(1 + i).get());
             }
             GetCurRow()->AddElement(matrix);
