@@ -821,9 +821,12 @@ bool Element::GetNearestCaretState(const int x, const int y, CaretState& caret_s
     caret_state = next;
     while (next != last)
     {
+        CaretState prev = next;
         ElementPtr el = document->GetParent(next.id);
         if (!el->GetRightCaretState(next, nullptr))
             break;
+        if (!(prev < next))
+            break; //the state walk must advance strictly forward - a stall or a bounce would loop forever
         r = document->GetCaretRect(next);
         dist = r.DistToPoint(x, y);
         if (r.IsPointInside(x, y) || dist < min_dist)

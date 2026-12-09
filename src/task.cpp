@@ -1552,8 +1552,8 @@ bool MoveCaretTask::Execute()
                 {
                     caret->MoveRight(selection);
                     s = caret->GetCaretState();
-                    if (s == start)
-                        break;
+                    if (!(start < s))
+                        break; //the walk must advance strictly forward - a stall or a bounce would loop forever
                     start = s;
                 }
                 if (!selection->IsEmpty())
@@ -1565,7 +1565,7 @@ bool MoveCaretTask::Execute()
                 {
                     caret->MoveLeft(selection);
                     s = caret->GetCaretState();
-                    if (s == start)
+                    if (!(s < start))
                         break;
                     start = s;
                 }
