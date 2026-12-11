@@ -168,7 +168,6 @@ void Paragraph::Draw() const
         //a numbered item draws its computed number instead of the constant marker
         std::u32string marker_text = ParagraphFormat::IsNumberedMarker(marker) ? ParagraphFormat::NumberedText(GetListIndex(), marker) : marker;
         Size s = window->GetTextSize(marker_text, marker_draw_format);
-        int h = std::max(el->rect.height, s.height);
         int left = r.left;
         if (ParagraphFormat::IsListMarker(marker))
         {
@@ -183,8 +182,9 @@ void Paragraph::Draw() const
                 left += std::max(0, w.width - s.width);
             }
         }
+        int top = r.top + el->rect.top + el->baseline - window->GetFontAscent(marker_draw_format);
         window->DrawText(ToBasicString(marker_text), marker_draw_format,
-            Rect{left, r.top + (h - s.height) / 2, s.width, s.height},
+            Rect{left, top, s.width, s.height},
             marker_draw_format->text_color, current_string_format->text_bg_color, false);
     }
 }

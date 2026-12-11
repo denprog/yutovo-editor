@@ -9,6 +9,8 @@
 #include "mock.h"
 #include "paragraph.h"
 #include "style.h"
+#include <QFontMetrics>
+#include <cmath>
 #include <fstream>
 #include <map>
 
@@ -1219,6 +1221,54 @@ TEST_F(NumberedListTest, numbered_list26)
     document.WaitRedo();
     paragraph = (Paragraph*)document.GetElement(ElementId{0, 0}).get();
     ASSERT_TRUE(paragraph->elements->Count() > 1);
+}
+
+//The marker shares the text baseline of the first row - a taller element in the row must not center it over the whole row height
+TEST_F(NumberedListTest, numbered_list27)
+{
+    Start(600);
+
+    //real font ascents - the baselines of the row elements must be non-degenerate (the default mock returns 0)
+    ON_CALL(window_mock, GetFontAscent).WillByDefault(
+        [](const StringFormatPtr format)
+        {
+            QFont font(format->family.c_str());
+            font.setPixelSize(round(format->size / 0.75));
+            font.setBold(format->bold);
+            font.setItalic(format->italic);
+            font.setUnderline(format->underline);
+            return QFontMetrics(font).ascent();
+        });
+
+    document.InsertString("Item ", true);
+    document.WaitTask(document.SetCurrentParagraphMarker(ParagraphFormat::numbered_dot_marker, true));
+    //a multi-line text block in the document text joins the string in the same paragraph row and is much taller than the text line
+    document.InsertTextBlock(true);
+    document.WaitTask(document.InsertString("abc", true));
+    document.WaitTask(document.InsertParagraph(true));
+    document.WaitTask(document.InsertString("def", true));
+    document.WaitTask(document.InsertParagraph(true));
+    document.WaitTask(document.InsertString("ghi", true));
+    std::this_thread::sleep_for(100ms);
+
+    auto paragraph = (Paragraph*)document.GetElement(ElementId{0, 0}).get();
+    Element* row = paragraph->elements->Get(0).get();
+    bool has_block = false;
+    for (int i = 0; i < row->elements->Count(); ++i)
+        has_block |= row->elements->Get(i)->type == ElementType::TEXT_BLOCK;
+    ASSERT_TRUE(has_block) << "the text block must stay in the first paragraph row";
+    ASSERT_TRUE(paragraph->marker_draw_format != nullptr);
+    Size marker_size = window_mock.GetTextSize(U"1.", paragraph->marker_draw_format);
+    ASSERT_TRUE(row->rect.height > marker_size.height + 20) << row->rect.height;
+
+    //the number is drawn on the text baseline of the row, not in the middle of the whole row height
+    int top = paragraph->GetAbsoluteRect().top + row->rect.top + row->baseline - window_mock.GetFontAscent(paragraph->marker_draw_format);
+
+    //allow the plain text draws - with a specific expectation present every other DrawText call would fail as unexpected
+    EXPECT_CALL(window_mock, DrawText).Times(testing::AnyNumber());
+    EXPECT_CALL(window_mock, DrawText("1.", testing::_,
+        testing::Field(&Rect::top, top), testing::_, testing::_, testing::_)).Times(testing::AtLeast(1));
+    document.WaitTask(document.Redraw(ElementId{0}, false));
 }
 
 }
