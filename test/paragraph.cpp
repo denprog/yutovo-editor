@@ -9,6 +9,7 @@
 #include "mock.h"
 #include <QPainter>
 #include "editor_utils.h"
+#include "paragraph.h"
 
 namespace yutovo_test
 {
@@ -4999,6 +5000,128 @@ TEST_F(ParagraphTest, logical_id1)
     ASSERT_TRUE(abc != nullptr);
     ASSERT_TRUE(abc->ToText() == U"abc");
     ASSERT_TRUE(document.GetLogicalElement(LogicalId{0, 0, 2}) == nullptr);
+}
+
+//Backspace at the beginning of a paragraph with an empty paragraph above removes the empty one -
+//the current paragraph keeps its format instead of being merged into the empty neighbor
+TEST_F(ParagraphTest, paragraph50)
+{
+    Start(600);
+
+    document.InsertString("Body", true);
+    document.WaitTask(document.InsertParagraph(true)); //an empty paragraph
+    document.WaitTask(document.InsertParagraph(true));
+    document.InsertString("Head", true);
+    document.WaitTask(document.SetCurrentParagraphFormat("Header 1"));
+    document.WaitTask(document.MoveCaretHome(false)); //the beginning of the heading
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(2, 0, 0, 0)) << 
+        document.GetEditorState().ToString();
+
+    document.WaitTask(document.DeleteElements(true, true)); //Backspace at the heading start
+    auto paragraph = (Paragraph*)document.GetElement(ElementId{0, 1}).get();
+    ASSERT_TRUE(paragraph->format->name == "Header 1") << paragraph->format->name;
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Body</span>"
+            "</p>"
+            "<h1>"
+                "<span style=\"font-family:'Arial';font-size:30px;\"><strong>Head</strong></span>"
+            "</h1>"
+        "</body>")
+        << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << 
+        document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    ASSERT_TRUE(document.ToText() == U"Body\n\nHead") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Body</span>"
+            "</p>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"
+            "</p>"
+            "<h1>"
+                "<span style=\"font-family:'Arial';font-size:30px;\"><strong>Head</strong></span>"
+            "</h1>"
+        "</body>")
+        << document.ToHtml();
+
+    document.Redo();
+    document.WaitRedo();
+    ASSERT_TRUE(document.ToText() == U"Body\nHead") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Body</span>"
+            "</p>"
+            "<h1>"
+                "<span style=\"font-family:'Arial';font-size:30px;\"><strong>Head</strong></span>"
+            "</h1>"
+        "</body>")
+        << document.ToHtml();
+}
+
+//Del at the beginning of a paragraph removes the empty one - the next paragraph keeps its format instead of being merged into the empty neighbor
+TEST_F(ParagraphTest, paragraph51)
+{
+    Start(600);
+
+    document.InsertString("Body", true);
+    document.WaitTask(document.InsertParagraph(true)); //an empty paragraph
+    document.WaitTask(document.InsertParagraph(true));
+    document.InsertString("Head", true);
+    document.WaitTask(document.SetCurrentParagraphFormat("Header 1"));
+    document.WaitTask(document.MoveCaretUp(false));
+    document.WaitTask(document.DeleteElements(false, true));
+    auto paragraph = (Paragraph*)document.GetElement(ElementId{0, 1}).get();
+    ASSERT_TRUE(paragraph->format->name == "Header 1") << paragraph->format->name;
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Body</span>"
+            "</p>"
+            "<h1>"
+                "<span style=\"font-family:'Arial';font-size:30px;\"><strong>Head</strong></span>"
+            "</h1>"
+        "</body>")
+        << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << 
+        document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    ASSERT_TRUE(document.ToText() == U"Body\n\nHead") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Body</span>"
+            "</p>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"
+            "</p>"
+            "<h1>"
+                "<span style=\"font-family:'Arial';font-size:30px;\"><strong>Head</strong></span>"
+            "</h1>"
+        "</body>")
+        << document.ToHtml();
+
+    document.Redo();
+    document.WaitRedo();
+    ASSERT_TRUE(document.ToText() == U"Body\nHead") << ToBasicString(document.ToText());
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Body</span>"
+            "</p>"
+            "<h1>"
+                "<span style=\"font-family:'Arial';font-size:30px;\"><strong>Head</strong></span>"
+            "</h1>"
+        "</body>")
+        << document.ToHtml();
 }
 
 }

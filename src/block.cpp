@@ -342,7 +342,22 @@ bool Block::DeleteElements(bool left, bool with_undo, ElementId& changed_element
             return false;
         if (!left && p == elements->Count() - 1)
             return false;
-        
+
+        //non-empty paragraph keeps its format and list marker
+        if ((left && elements->Get(p - 1)->elements->Count() == 1 && elements->Get(p - 1)->elements->Get(0)->IsEmpty()) ||
+            (!left && paragraph->elements->Count() == 1 && paragraph->elements->Get(0)->IsEmpty() && elements->Get(p + 1)->visible))
+        {
+            if (with_undo)
+                document->StoreUndo(id, left ? p - 1 : p, 2, 1);
+            elements->RemoveAt(left ? p - 1 : p, 1);
+            changed_element = id;
+
+#ifdef DEBUG
+            to_str = ToText();
+#endif
+            return true;
+        }
+
         if (with_undo)
             document->StoreUndo(id, left ? p - 1 : p, 2, 1);
 

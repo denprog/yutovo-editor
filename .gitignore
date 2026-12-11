@@ -5,3 +5,4 @@ build_web
 .repowise
 .claude
 .zcode
+.cache

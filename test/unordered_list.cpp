@@ -576,4 +576,79 @@ TEST_F(UnorderedListTest, unordered_list14)
     ASSERT_TRUE(document.ToText() == U"Head\nOne\nHead\nOne") << ToBasicString(document.ToText());
 }
 
+//Delete on an empty paragraph removes the empty paragraph itself - the following list paragraph keeps its marker and format
+TEST_F(UnorderedListTest, unordered_list15)
+{
+    Start(600);
+
+    document.InsertString("Head", true); //a plain paragraph before the empty one
+    document.WaitTask(document.InsertParagraph(true)); //an empty paragraph - the caret is here
+    document.WaitTask(document.InsertParagraph(true));
+    document.InsertString("Item", true);
+    document.WaitTask(document.SetCurrentParagraphMarker(ParagraphFormat::small_circle_marker, true));
+    document.WaitTask(document.MoveCaretUp(false)); //into the empty paragraph
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << 
+        document.GetEditorState().ToString();
+
+    document.WaitTask(document.DeleteElements(false, true)); //Del on the empty paragraph
+    auto paragraph = (Paragraph*)document.GetElement(ElementId{0, 1}).get();
+    ASSERT_TRUE(paragraph->marker == ParagraphFormat::small_circle_marker) << ToBasicString(paragraph->marker);
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Head</span>"
+            "</p>"
+            "<ul>"
+                "<li>"
+                    "<span style=\"font-family:'Arial';font-size:14px;\">Item</span>"
+                "</li>"
+            "</ul>"
+        "</body>")
+        << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << 
+        document.GetEditorState().ToString();
+
+    document.Undo();
+    document.WaitUndo();
+    paragraph = (Paragraph*)document.GetElement(ElementId{0, 1}).get();
+    ASSERT_TRUE(paragraph->marker.empty());
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Head</span>"
+            "</p>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\"></span>"
+            "</p>"
+            "<ul>"
+                "<li>"
+                    "<span style=\"font-family:'Arial';font-size:14px;\">Item</span>"
+                "</li>"
+            "</ul>"
+        "</body>")
+        << document.ToHtml();
+    paragraph = (Paragraph*)document.GetElement(ElementId{0, 2}).get();
+    ASSERT_TRUE(paragraph->marker == ParagraphFormat::small_circle_marker) << ToBasicString(paragraph->marker);
+    ASSERT_TRUE(document.ToText() == U"Head\n\nItem") << ToBasicString(document.ToText());
+
+    document.Redo();
+    document.WaitRedo();
+    paragraph = (Paragraph*)document.GetElement(ElementId{0, 1}).get();
+    ASSERT_TRUE(paragraph->marker == ParagraphFormat::small_circle_marker) << ToBasicString(paragraph->marker);
+    ASSERT_TRUE(document.ToHtml() ==
+        "<body>"
+            "<p>"
+                "<span style=\"font-family:'Arial';font-size:14px;\">Head</span>"
+            "</p>"
+            "<ul>"
+                "<li>"
+                    "<span style=\"font-family:'Arial';font-size:14px;\">Item</span>"
+                "</li>"
+            "</ul>"
+        "</body>")
+        << document.ToHtml();
+    ASSERT_TRUE(document.GetEditorState() == MakeEditorState(1, 0, 0, 0)) << 
+        document.GetEditorState().ToString();
+}
+
 }
