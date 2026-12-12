@@ -2036,6 +2036,28 @@ ElementPtr Document::FindParentRow(const ElementId& id)
     return el;
 }
 
+ElementPtr Document::FindLineTopElement(const ElementId& _id)
+{
+    std::lock_guard<std::recursive_mutex> lock(edit_mutex);
+    //the id may reach into a subtree that is gone (a regenerated result) - descend to its deepest existing level
+    ElementId id = _id;
+    while (!id.empty() && !GetElement(id))
+        id = yutovo::GetParent(id);
+    ElementPtr el = GetElement(id);
+    if (!el)
+        return nullptr;
+    ElementPtr paragraph = FindParentParagraph(el->id);
+    if (!paragraph)
+        return nullptr;
+    Element* line = el.get();
+    while (line->parent != paragraph.get()) //the row of the paragraph the element is in
+        line = line->parent;
+    Element* top = el.get();
+    while (top->parent != line) //the top-level element of that row
+        top = top->parent;
+    return GetElement(top->id);
+}
+
 uint Document::FindCodeBlock(const ElementId& id)
 {
     std::lock_guard<std::recursive_mutex> lock(edit_mutex);

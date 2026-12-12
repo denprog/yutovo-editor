@@ -63,6 +63,7 @@ struct InsertElementsTask : Task
     bool pasting = false; //this is pasting from clipboard
     bool insert_mode = true; //current insert mode
     bool replace = false; //replace current element
+    EditorState readonly_state; //non-empty when the insert started inside a read-only element (a paragraph insert only): its exact caret, replayed on redo - the logical state cannot reach into a read-only element
 };
 
 struct DeleteElementsTask : Task
@@ -206,6 +207,7 @@ struct UndoTask : Task
     LogicalId id;
     int delete_size = 0;
     LogicalEditorState before_state;
+    EditorState readonly_before_state;
     UndoOperation undo_operation = UndoOperation::CHANGE;
     int pos = 0;
     int size = 0;

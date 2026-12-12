@@ -550,9 +550,12 @@ TEST_F(SolverIntegerTest, solver11)
     document.WaitTask(document.MoveCaretLeft(false));
     document.WaitTask(document.InsertParagraph(true));
     ASSERT_TRUE(document.ToText() == 
-        U"2345=2345(dec)"
+        U"2345=2345(dec)\n"\
+        U""
         ) << ToBasicString(document.ToText());
 
+    document.Undo();
+    document.WaitUndo();
     document.Undo();
     document.WaitUndo();
     std::this_thread::sleep_for(600ms);

@@ -146,7 +146,11 @@ bool InsertElementsTask::Execute()
     }
     else
     {
-        document->SetEditorState(before_state); //it is redo
+        //it is redo - the exact state reaches back into the read-only element the insert started from, which the logical state cannot express
+        if (!readonly_state.caret_state.id.empty() && document->GetElement(readonly_state.caret_state.id))
+            document->SetEditorState(readonly_state);
+        else
+            document->SetEditorState(before_state);
         for (auto _el : elements)
             _el->id.clear();
     }
@@ -167,7 +171,18 @@ bool InsertElementsTask::Execute()
     assert(el != nullptr);
 
     if (!el->editable)
-        return false;
+    {
+        //inserting a paragraph does not modify the read-only element the caret stands in - the new paragraph creates below
+        if (elements.size() == 1 && document->IsParagraph(elements[0]))
+            el = document->FindParentParagraph(caret_state.id);
+        if (el && el->editable)
+        {
+            if (readonly_state.caret_state.id.empty())
+                readonly_state = document->MakeEditorState();
+        }
+        else
+            return false;
+    }
 
     CaretState c;
     if (replace)
@@ -363,6 +378,13 @@ bool InsertElementsTask::Execute()
         if (document->GetElement(ch))
             Remake(ch, true); //move into view
     }
+    if (!readonly_state.caret_state.id.empty() && with_undo)
+    {
+        //undo must return the caret to the line of the read-only element
+        for (size_t i = last_undo_size; i < document->undo_tasks.size(); ++i)
+            ((UndoTask*)document->undo_tasks[i].get())->readonly_before_state = readonly_state;
+    }
+
     document->pasting = false;
     document->caret->notify = true;
     document->CaretMoved();
@@ -1398,7 +1420,18 @@ bool UndoTask::Execute()
     Remake(remake_id, true);
 
     document->caret->block = false;
-    document->SetEditorState(before_state);
+
+    ElementPtr el;
+    CaretState c;
+    if (!readonly_before_state.caret_state.id.empty() && (el = document->FindLineTopElement(readonly_before_state.caret_state.id)) && 
+        el->GetFirstCaretState(c, nullptr))
+    {
+        EditorState s;
+        s.caret_state = c;
+        document->SetEditorState(s);
+    }
+    else
+        document->SetEditorState(before_state);
     document->RemoveErrorMarks(remake_id);
     return true;
 }

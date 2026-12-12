@@ -165,6 +165,14 @@ bool Block::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode,
     ElementPtr insert_element(_elements[0]->Clone());
     ElementPtr el = document->GetParent(before_state.id);
     ElementPtr paragraph = document->FindParentParagraph(el->id);
+    bool after_readonly = el && paragraph && !el->editable;
+    if (after_readonly)
+    {
+        //the caret stands inside a read-only element: it is neither modified nor split - the line is cut after its top-level element at the caret
+        el = document->FindLineTopElement(el->id);
+        if (!el)
+            return false;
+    }
     ElementPtr new_row, row;
     bool caret_next_row = false;
 
@@ -217,7 +225,8 @@ bool Block::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode,
 
             if (p >= 0)
             {
-                if (!el->SplitAt(before_state.GetPos()) && before_state.GetPos() == 0) //try to split current element
+                //a read-only element is not split - the whole element stays in the old line
+                if (!after_readonly && !el->SplitAt(before_state.GetPos()) && before_state.GetPos() == 0) //try to split current element
                     --p;
                 if (before_state.GetPos() != 0 || p >= 0)
                 {
