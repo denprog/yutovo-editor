@@ -4061,9 +4061,9 @@ TEST_F(ParagraphTest, delete25)
     ASSERT_TRUE(document.ToHtml() == 
         "<body>"\
             "<p>"\
-                "<span style=\"font-family:'Arial';font-size:14px;\">Yutovo es una calculadora poderosa con la visualización y "
-                    "edición gráfica habitual de operaciones matemáticas dentro de un editor de texto. Con </span>"\
-                "<span style=\"font-family:'Arial';font-size:14px;\">él, puede hacer varios cálculos combinando cálculos y "
+                "<span style=\"font-family:'Arial';font-size:14px;\">Yutovo es un cuaderno matemático visual con la visualización y "
+                    "edición gráfica habitual de operaciones matemáticas dentro de un editor de texto. </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">Con él, puede hacer varios cálculos combinando cálculos y "
                     "texto en un solo documento, a saber:</span>"\
             "</p>"\
             "<p>"\
@@ -4102,9 +4102,9 @@ TEST_F(ParagraphTest, delete26)
     ASSERT_TRUE(document.ToHtml() == 
         "<body>"\
             "<p>"\
-                "<span style=\"font-family:'Arial';font-size:14px;\">Yutovo es una calculadora poderosa con la visualización y "
-                    "edición gráfica habitual de operaciones matemáticas dentro de un editor de texto. Con </span>"\
-                "<span style=\"font-family:'Arial';font-size:14px;\">él, puede hacer varios cálculos combinando cálculos y "
+                "<span style=\"font-family:'Arial';font-size:14px;\">Yutovo es un cuaderno matemático visual con la visualización y "
+                    "edición gráfica habitual de operaciones matemáticas dentro de un editor de texto. </span>"\
+                "<span style=\"font-family:'Arial';font-size:14px;\">Con él, puede hacer varios cálculos combinando cálculos y "
                     "texto en un solo documento, a saber:</span>"\
             "</p>"\
             "<p>"\

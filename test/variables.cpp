@@ -2051,7 +2051,7 @@ TEST_F(VariablesTest, variables33)
     document.WaitTask(document.Resize(450, 700));
     std::this_thread::sleep_for(2s);
     ASSERT_TRUE(document.ToText() == 
-        U"Yutovo es una calculadora poderosa v=234con la visualización y edición gráfica habitual de operaciones matemáticas "
+        U"Yutovo es un cuaderno matemático visual v=234con la visualización y edición gráfica habitual de operaciones matemáticas "
         "dentro de un editor de texto. Con él, puede hacer varios cálculos v=234.combinando cálculos y texto en un solo documento, a saber:"
         ) << ToBasicString(document.ToText());
 }
