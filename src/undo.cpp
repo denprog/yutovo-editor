@@ -49,6 +49,7 @@
 #include "formulas/limit.h"
 #include "formulas/vector.h"
 #include "formulas/comparison.h"
+#include "formulas/system.h"
 
 namespace yutovo
 {
@@ -466,6 +467,17 @@ Element* UndoFormula::Restore(Document* document, Element* parent)
             assert(elements.size() == 1);
             ElementPtr row(elements[0]->Restore(document, el));
             el->elements->Get(1)->elements->ReplaceAll(*row->elements);
+        }
+        break;
+    case ElementType::SYSTEM:
+        {
+            el = parent ? new System(parent) : new System(document);
+            assert(elements.size() == 2);
+            for (int i = 0; i < el->elements->Count(); ++i)
+            {
+                ElementPtr ch(elements[i]->Restore(document, el));
+                el->elements->Get(i)->elements->ReplaceAll(*ch->elements);
+            }
         }
         break;
     case ElementType::EVALUATION_BAR_SUBSCRIPT:
@@ -1506,6 +1518,14 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
             return nullptr;
         if (!store_element(el->elements->Get(1), undo_element))
             return nullptr;
+        break;
+    case ElementType::SYSTEM:
+        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        for (int i = 0; i < el->elements->Count(); ++i)
+        {
+            if (!store_element(el->elements->Get(i), undo_element))
+                return nullptr;
+        }
         break;
     case ElementType::REAL_RESULT:
     case ElementType::INTEGER_RESULT:

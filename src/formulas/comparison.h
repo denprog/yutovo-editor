@@ -9,6 +9,7 @@
 #define __COMPARISON_FORMULA_H__
 
 #include "middle_shape_formula.h"
+#include "code_row.h"
 
 namespace yutovo
 {
@@ -49,7 +50,7 @@ class Equal : public Comparison
 public:
     Equal(Element* _parent, bool with_init = true);
     Equal(Document* _document, bool with_init = true);
-    Equal(const Equal& source) = default;
+    Equal(const Equal& source);
 
     virtual Element* Clone();
 
@@ -57,8 +58,31 @@ public:
 
     virtual void Rescale() const;
 
+    virtual bool DeleteElements(bool left, bool with_undo, ElementId& changed_element);
+
+    virtual void LogicalIdChanged(const LogicalId& last_id);
+
+    virtual void BeforeDelete();
+
+    virtual void Solve();
+    virtual void ReSolve(bool if_error = false, bool force = false);
+    void PutResult(Result& result);
+
+    virtual bool Depends(const std::string& identifier);
+
+    bool IsPartOfFormula() const;
+
     static Element* FromJson(Element* parent, Document* document, const rapidjson::Value::ConstObject& value,
         rapidjson::Document::AllocatorType& alloc);
+
+protected:
+    friend class ResultTask;
+
+    std::string guid;
+    ParserString last_expression;
+    Dependencies dependencies;
+
+    bool last_error = false;
 };
 
 class Greater : public Comparison

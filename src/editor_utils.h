@@ -110,7 +110,8 @@ enum class ElementType
     LESS_EQUAL,
     NOT_EQUAL,
     OPEN_MODULE_BRACKET,
-    CLOSE_MODULE_BRACKET
+    CLOSE_MODULE_BRACKET,
+    SYSTEM
 };
 
 enum class IdentifierType

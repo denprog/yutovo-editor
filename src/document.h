@@ -130,6 +130,7 @@ public:
     uint InsertDeterminant(bool with_undo, uint rows, uint columns);
     uint InsertVectorColumn(bool with_undo, uint rows);
     uint InsertVectorElement(bool with_undo, bool replace = false);
+    uint InsertSystem(bool with_undo);
 
     uint InsertFormula(Element* element, bool with_undo, bool with_last_task_id = false, bool replace = false);
     uint InsertFormulas(std::vector<ElementPtr>& elements, bool with_undo, bool with_last_task_id, bool pasting, bool replace, int select_pos);
@@ -512,6 +513,8 @@ private:
     friend class Element;
     friend class Elements;
     friend class Assignment;
+    friend class Equal;
+    friend class System;
     friend class String;
     friend class StringElements;
     friend class CodeString;

@@ -19,6 +19,8 @@
 #include "formulas/result.h"
 #include "formulas/equation.h"
 #include "formulas/assignment.h"
+#include "formulas/comparison.h"
+#include "formulas/system.h"
 #include "formulas/graph.h"
 #include <yutovo-logger/logger.h>
 #include <yutovo-calculator/utils.h>
@@ -2590,6 +2592,24 @@ bool ResultTask::Execute()
     case ElementType::ASSIGNMENT:
         {
             Assignment* r = dynamic_cast<Assignment*>(el.get());
+            if (!r)
+                return false;
+            document->RemoveErrorMarks(r->id);
+            r->PutResult(result);
+            break;
+        }
+    case ElementType::EQUAL:
+        {
+            Equal* r = dynamic_cast<Equal*>(el.get());
+            if (!r)
+                return false;
+            document->RemoveErrorMarks(r->id);
+            r->PutResult(result);
+            break;
+        }
+    case ElementType::SYSTEM:
+        {
+            System* r = dynamic_cast<System*>(el.get());
             if (!r)
                 return false;
             document->RemoveErrorMarks(r->id);

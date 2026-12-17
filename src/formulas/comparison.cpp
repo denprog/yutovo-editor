@@ -7,6 +7,13 @@
 
 #include "comparison.h"
 #include "../document.h"
+#include "code_block.h"
+#ifdef min
+#undef min
+#endif
+#include <boost/uuid/uuid.hpp>
+#include <boost/uuid/uuid_generators.hpp>
+#include <boost/uuid/uuid_io.hpp>
 
 namespace yutovo
 {
@@ -182,11 +189,22 @@ void Comparison::ToParserString(ParserString& str)
 Equal::Equal(Element* _parent, bool with_init) :
     Comparison(_parent, U"=", U"==", ElementType::EQUAL, with_init)
 {
+    guid = boost::uuids::to_string(boost::uuids::random_generator()());
 }
 
 Equal::Equal(Document* _document, bool with_init) :
     Comparison(_document, U"=", U"==", ElementType::EQUAL, with_init)
 {
+    guid = boost::uuids::to_string(boost::uuids::random_generator()());
+}
+
+Equal::Equal(const Equal& source) :
+    Comparison(source),
+    guid(source.guid),
+    dependencies(source.dependencies)
+{
+    if (document->moving_element)
+        last_expression = source.last_expression;
 }
 
 Element* Equal::Clone()
@@ -214,6 +232,135 @@ Element* Equal::FromJson(Element* parent, Document* document, const rapidjson::V
     if (parent)
         return new Equal(parent, false);
     return new Equal(document, false);
+}
+
+bool Equal::IsPartOfFormula() const
+{
+    return !parent || parent->type != ElementType::CODE_ROW || !parent->parent || parent->parent->type != ElementType::CODE_PARAGRAPH ||
+        !parent->parent->parent || parent->parent->parent->type == ElementType::CODE_PARAGRAPHS_BLOCK;
+}
+
+bool Equal::DeleteElements(bool left, bool with_undo, ElementId& changed_element)
+{
+    if (caret->GetPos() == 1 && !last_expression.Text().empty())
+    {
+        auto code = document->FindParent(id, ElementType::CODE_BLOCK);
+        if (!code)
+            return false;
+        document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+        for (const auto& dependency : dependencies)
+            document->ReSolveDependencies(logical_id, ToUtfString(dependency));
+    }
+
+    return MiddleShapeFormula::DeleteElements(left, with_undo, changed_element);
+}
+
+void Equal::LogicalIdChanged(const LogicalId& last_id)
+{
+    MiddleShapeFormula::LogicalIdChanged(last_id);
+    if (last_id.empty() || last_expression.Text().empty())
+        return;
+    auto code = document->FindParent(id, ElementType::CODE_BLOCK);
+    if (!code)
+        return;
+
+    document->RemoveIdentifier(last_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+    if (!IsPartOfFormula())
+    {
+        ParserString expr;
+        ToParserString(expr);
+        document->SetIdentifier(logical_id, guid, ((CodeBlock*)code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
+            ToText(), expr.Text(), document->config.solve_delay);
+    }
+    else
+    {
+        last_expression.Reset();
+        for (const auto& dependency : dependencies)
+            document->ReSolveDependencies(last_id, ToUtfString(dependency));
+    }
+}
+
+void Equal::BeforeDelete()
+{
+    if (!id.empty() && !IsPartOfFormula() && !document->moving_element)
+    {
+        auto code = document->FindParent(id, ElementType::CODE_BLOCK);
+        if (code)
+        {
+            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+            for (const auto& dependency : dependencies)
+                document->ReSolveDependencies(logical_id, ToUtfString(dependency));
+        }
+    }
+}
+
+void Equal::Solve()
+{
+    if (IsPartOfFormula())
+    {
+        Element::Solve(); //re-solve the enclosing formula
+        return;
+    }
+
+    MiddleShapeFormula::Solve();
+
+    ParserString str;
+    ToParserString(str);
+    if (last_expression != str)
+        document->AddResolveElement(logical_id);
+}
+
+void Equal::ReSolve(bool if_error, bool force)
+{
+    if (IsPartOfFormula())
+        return;
+
+    document->RemoveErrorMarks(id);
+    if (if_error && !last_error)
+        return;
+    //an empty comparison withdraws a remembered equation, so an earlier statement counts as a change too
+    bool had_expression = last_expression.Length() != 0;
+    last_expression.Reset();
+
+    ParserString expr;
+    ToParserString(expr);
+    if (last_expression != expr || had_expression)
+    {
+        auto code = document->FindParent(id, ElementType::CODE_BLOCK);
+        if (!code)
+            return;
+        if (expr.Text().empty())
+        {
+            //the equation defines no identifier: an incomplete comparison withdraws the remembered equation,
+            //the rows depending on its names are re-solved directly
+            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+            for (const auto& dependency : dependencies)
+                document->ReSolveDependencies(logical_id, ToUtfString(dependency));
+        }
+        else
+        {
+            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+            document->SetIdentifier(logical_id, guid, ((CodeBlock*)code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
+                ToText(), expr.Text(), document->config.solve_delay);
+            last_expression = expr;
+        }
+    }
+    Element::ReSolve(if_error, force);
+}
+
+void Equal::PutResult(Result& result)
+{
+    last_error = result.error.error_code != ErrorCode::OK;
+    dependencies = result.dependencies;
+    //an equation defines no identifier, the rows depending on the equation's names are re-solved directly
+    for (const auto& dependency : dependencies)
+        document->ReSolveDependencies(logical_id, ToUtfString(dependency));
+    Remake(true);
+}
+
+bool Equal::Depends(const std::string& identifier)
+{
+    return Formula::MatchDependency(dependencies, identifier);
 }
 
 //Greater

@@ -79,7 +79,9 @@ template<typename T>
 void CodeParagraphsBlock<T>::Draw() const
 {
     Element::Draw();
-    window->DrawRect(GetAbsoluteRect(), document->config.bg_selection_color);
+    //a system of equations has its brace as the frame of the rows
+    if (!parent || parent->type != ElementType::SYSTEM)
+        window->DrawRect(GetAbsoluteRect(), document->config.bg_selection_color);
 }
 
 template<typename T>

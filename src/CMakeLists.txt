@@ -160,6 +160,7 @@ add_library(${PROJECT_NAME}
     formulas/matrix.cpp
     formulas/limit.cpp
     formulas/vector.cpp
+    formulas/system.cpp
     formulas/comparison.cpp
 
     caret.h

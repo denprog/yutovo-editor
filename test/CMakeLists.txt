@@ -109,6 +109,8 @@ add_executable(${PROJECT_NAME}_tests
     solver_vector.cpp
     comparison.cpp
     solver_comparison.cpp
+    system.cpp
+    solver_system.cpp
     hidden.cpp
     arrays.cpp
     pdf.cpp

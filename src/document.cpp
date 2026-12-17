@@ -41,6 +41,7 @@
 #include "formulas/limit.h"
 #include "formulas/vector.h"
 #include "formulas/comparison.h"
+#include "formulas/system.h"
 #include "formulas/evaluation_bar.h"
 #include "formulas/matrix.h"
 #include "formulas/comma.h"
@@ -1193,6 +1194,12 @@ uint Document::InsertVectorColumn(bool with_undo, uint rows)
     LOG_TRACE("Insert vector column");
     //a vector is entered as a column: a single-column matrix grid
     return InsertFormula(new Matrix(this, true, rows, 1), with_undo, false, false);
+}
+
+uint Document::InsertSystem(bool with_undo)
+{
+    LOG_TRACE("Insert system");
+    return InsertFormula(new System(this), with_undo, false, false);
 }
 
 uint Document::InsertVectorElement(bool with_undo, bool replace)

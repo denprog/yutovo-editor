@@ -50,6 +50,7 @@
 #include "formulas/matrix.h"
 #include "formulas/limit.h"
 #include "formulas/vector.h"
+#include "formulas/system.h"
 #include "formulas/comparison.h"
 #include "formulas/evaluation_bar.h"
 #include "document.h"
@@ -398,7 +399,8 @@ Element* CreateFromJson(Element* parent, Document* document, const rapidjson::Va
             {ElementType::LESS, &Less::FromJson},
             {ElementType::GREATER_EQUAL, &GreaterEqual::FromJson},
             {ElementType::LESS_EQUAL, &LessEqual::FromJson},
-            {ElementType::NOT_EQUAL, &NotEqual::FromJson}
+            {ElementType::NOT_EQUAL, &NotEqual::FromJson},
+            {ElementType::SYSTEM, &System::FromJson}
         };
 
     if (!value.HasMember("type") || !value["type"].IsInt())
