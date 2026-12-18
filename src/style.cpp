@@ -622,6 +622,17 @@ std::string ParagraphFormats::TranslateName(const std::string& name, const yutov
             {"Monospace", "Monospace"},
             {"Code", "Codice"}
         };
+    static std::map<std::string, std::string> nl_tr =
+        {
+            {"Text body", "Standaardtekst"},
+            {"Header 1", "Kop 1"},
+            {"Header 2", "Kop 2"},
+            {"Header 3", "Kop 3"},
+            {"Header 4", "Kop 4"},
+            {"Example", "Voorbeeld"},
+            {"Monospace", "Monospace"},
+            {"Code", "Code"}
+        };
 
     switch (language)
     {
@@ -664,6 +675,13 @@ std::string ParagraphFormats::TranslateName(const std::string& name, const yutov
         {
             auto it = it_tr.find(name);
             if (it != it_tr.end())
+                return it->second;
+        }
+        break;
+    case yutovo_calculator::Language::Dutch:
+        {
+            auto it = nl_tr.find(name);
+            if (it != nl_tr.end())
                 return it->second;
         }
         break;

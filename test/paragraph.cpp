@@ -4954,6 +4954,37 @@ TEST_F(ParagraphTest, format18)
     ASSERT_TRUE(formats.GetFormat("Custom", yutovo_calculator::Language::Italian) == nullptr);
 }
 
+TEST_F(ParagraphTest, format19)
+{
+    auto string_formats = std::make_shared<StringFormats>();
+    ParagraphFormats formats(string_formats, yutovo_calculator::Language::Dutch);
+
+    std::vector<ParagraphFormatPtr> all;
+    formats.GetFormats(all);
+    ASSERT_TRUE(all.size() == 8) << all.size();
+
+    std::map<std::string, std::string> expected =
+        {
+            {"Text body", "Standaardtekst"},
+            {"Header 1", "Kop 1"},
+            {"Header 2", "Kop 2"},
+            {"Header 3", "Kop 3"},
+            {"Header 4", "Kop 4"},
+            {"Example", "Voorbeeld"},
+            {"Monospace", "Monospace"},
+            {"Code", "Code"}
+        };
+    for (const auto& [name, tr_name] : expected)
+    {
+        auto format = formats.GetFormat(name, yutovo_calculator::Language::Dutch);
+        ASSERT_TRUE(format != nullptr) << name;
+        ASSERT_TRUE(format->name == tr_name) << name << " -> " << format->name;
+    }
+
+    //an unknown name is not translated, so it is not found among the predefined Dutch formats
+    ASSERT_TRUE(formats.GetFormat("Custom", yutovo_calculator::Language::Dutch) == nullptr);
+}
+
 //find_in_paragraph must skip rows whose last child has an empty or short logical id - a row after an empty row never gets a position (see Elements::UpdateIds)
 TEST_F(ParagraphTest, logical_id1)
 {

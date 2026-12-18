@@ -537,6 +537,49 @@ TEST_F(SolverArrayRealTest, solver_italian1)
     ASSERT_TRUE(document.ToText() == U"sum(n=1,5,[1,2,3,4,5])=[5.,10.,15.,20.,25.]") << ToBasicString(document.ToText());
 }
 
+//Sum of an array under the Dutch locale
+TEST_F(SolverArrayRealTest, solver_dutch1)
+{
+    Start(600);
+
+    EXPECT_CALL(window_mock, Translate).WillRepeatedly(
+        [&](ElementId id, const std::u32string& str)
+        {
+            return str;
+        });
+
+    document.WaitTask(document.SetLocale(yutovo_calculator::Language::Dutch, true));
+
+    document.InsertSum(true);
+    document.InsertString(U"n", true);
+    document.MoveCaretRight(false);
+    document.MoveCaretRight(false);
+    document.InsertString(U"1", true);
+    document.MoveCaretRight(false);
+    document.MoveCaretRight(false);
+    document.InsertString(U"5", true);
+    document.MoveCaretRight(false);
+
+    document.InsertOpenSquareBracket(true);
+    document.InsertString("1", true);
+    document.InsertComma(true);
+    document.InsertString("2", true);
+    document.InsertComma(true);
+    document.InsertString("3", true);
+    document.InsertComma(true);
+    document.InsertString("4", true);
+    document.InsertComma(true);
+    document.InsertString("5", true);
+    document.InsertCloseSquareBracket(true);
+    document.WaitTask(document.MoveCaretRight(false));
+
+    document.WaitTask(document.InsertEquation(ResultType::AUTO, true));
+    document.WaitSolver();
+    std::this_thread::sleep_for(2s);
+
+    ASSERT_TRUE(document.ToText() == U"sum(n=1,5,[1,2,3,4,5])=[5.,10.,15.,20.,25.]") << ToBasicString(document.ToText());
+}
+
 //An array loop result: for(i=1,i<=3,i=i+1,(u=u+[i,2*i])) accumulates element-wise into u=[0,0]
 TEST_F(SolverArrayRealTest, for1)
 {
