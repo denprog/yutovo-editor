@@ -423,9 +423,10 @@ void Solver::MessageLoop(WebSocketPtr socket_, std::deque<SolverTaskPtr>& tasks_
 
         next = time(0);
 
+        document->GetConfig(config);
+
         if (connection_error)
         {
-            document->GetConfig(config);
             if (next - now >= config.reconnect_timeout)
             {
                 now = time(0);
