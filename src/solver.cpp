@@ -44,7 +44,10 @@ Solver::Solver(Document* _document) :
 #endif
 {
     result_types_seq = {ResultType::REAL, ResultType::INTEGER, ResultType::RATIONAL, ResultType::COMPLEX, ResultType::ARRAY_REAL, ResultType::VECTOR_REAL, ResultType::VECTOR_RATIONAL, ResultType::VECTOR_COMPLEX, ResultType::SYMBOLIC_REAL, ResultType::SYMBOLIC_RATIONAL, ResultType::SYMBOLIC_COMPLEX};
-    language = document->config.language;
+    {
+        std::unique_lock<std::mutex> lock(tasks_mutex);
+        language = document->config.language;
+    }
 }
 
 Solver::~Solver()
@@ -306,8 +309,8 @@ void Solver::ClearExport()
 
 void Solver::SetLocale(const yutovo_calculator::Language _language)
 {
-    language = _language;
     std::unique_lock<std::mutex> lock(tasks_mutex);
+    language = _language;
     tasks.emplace_back(new SetLocaleSolverTask(document, solver_guid, language, logger));
     tasks.emplace_back(nullptr);
     next_circle = true;
