@@ -338,21 +338,24 @@ void Solver::MessageLoop(WebSocketPtr socket_, std::deque<SolverTaskPtr>& tasks_
     bool connected = false;
     bool connection_error = false;
 
+    Config config;
+    document->GetConfig(config);
+
     {
         std::unique_lock<std::mutex> lock(socket_mutex);
 #ifdef EMSCRIPTEN
 #ifdef REMOTE_SOLVER
-        socket_.reset(new WebSocket(document->config, document->window));
+        socket_.reset(new WebSocket(config, document->window));
 #else
-        socket_.reset(new WebSocket(document->config, document->window, _session));
+        socket_.reset(new WebSocket(config, document->window, _session));
 #endif
 #else
         try
         {
 #ifdef REMOTE_SOLVER
-            socket_.reset(new WebSocket(document->config, document->window));
+            socket_.reset(new WebSocket(config, document->window));
 #else
-            socket_.reset(new WebSocket(document->config, document->window, _session));
+            socket_.reset(new WebSocket(config, document->window, _session));
 #endif
         }
         catch (boost::system::system_error& ex)
@@ -364,7 +367,7 @@ void Solver::MessageLoop(WebSocketPtr socket_, std::deque<SolverTaskPtr>& tasks_
     }
     if (!socket_->Connect() || !socket_->IsOpen())
     {
-        LOG_ERROR("Error connecting to the server: {}:{}", document->config.service_ip, document->config.service_port);
+        LOG_ERROR("Error connecting to the server: {}:{}", config.service_ip, config.service_port);
     }
     else
     {
@@ -395,7 +398,8 @@ void Solver::MessageLoop(WebSocketPtr socket_, std::deque<SolverTaskPtr>& tasks_
                 if (!socket_->IsOpen())
                 {
                     next = time(0);
-                    if (next - now >= document->config.reconnect_timeout)
+                    document->GetConfig(config);
+                    if (next - now >= config.reconnect_timeout)
                         break;
                 }
                 else if (!connected)
@@ -418,25 +422,26 @@ void Solver::MessageLoop(WebSocketPtr socket_, std::deque<SolverTaskPtr>& tasks_
 
         if (connection_error)
         {
-            if (next - now >= document->config.reconnect_timeout)
+            document->GetConfig(config);
+            if (next - now >= config.reconnect_timeout)
             {
                 now = time(0);
                 {
                     std::unique_lock<std::mutex> lock(socket_mutex);
 #ifdef REMOTE_SOLVER
-                    socket_.reset(new WebSocket(document->config, document->window)); //recreate the socket
+                    socket_.reset(new WebSocket(config, document->window)); //recreate the socket
 #else
-                    socket_.reset(new WebSocket(document->config, document->window, _session));
+                    socket_.reset(new WebSocket(config, document->window, _session));
 #endif
                 }
                 if (!socket_->Connect() || !socket_->IsOpen())
                 {
-                    LOG_ERROR("Error connecting to the server: {}:{}", document->config.service_ip, document->config.service_port);
+                    LOG_ERROR("Error connecting to the server: {}:{}", config.service_ip, config.service_port);
                 }
                 else
                 {
 #ifdef REMOTE_SOLVER
-                    LOG_INFO("Solver connected to the server: {}:{}, solver_guid:{}", document->config.service_ip, document->config.service_port, solver_guid);
+                    LOG_INFO("Solver connected to the server: {}:{}, solver_guid:{}", config.service_ip, config.service_port, solver_guid);
 #else
                     LOG_INFO("Using builtin solver, solver_guid:{}", solver_guid);
 #endif
@@ -480,6 +485,8 @@ void Solver::MessageLoop(WebSocketPtr socket_, std::deque<SolverTaskPtr>& tasks_
 
         Result result;
         int tries = 2;
+        if (!temp_tasks.empty())
+            document->GetConfig(config);
         for (int i = 0; i < temp_tasks.size();)
         {
             SolverTaskPtr t = temp_tasks[i];
@@ -514,17 +521,18 @@ void Solver::MessageLoop(WebSocketPtr socket_, std::deque<SolverTaskPtr>& tasks_
             {
                 if (result.error.error_code == yutovo_solver::ErrorCode::OPERATION_ERROR)
                 {
+                    document->GetConfig(config);
                     {
                         std::unique_lock<std::mutex> lock(socket_mutex);
 #ifdef REMOTE_SOLVER
-                        socket_.reset(new WebSocket(document->config, document->window)); //recreate the socket
+                        socket_.reset(new WebSocket(config, document->window)); //recreate the socket
 #else
-                        socket_.reset(new WebSocket(document->config, document->window, _session)); //recreate the socket
+                        socket_.reset(new WebSocket(config, document->window, _session)); //recreate the socket
 #endif
                     }
                     if (!socket_->IsOpen())
                     {
-                        LOG_ERROR("Error connecting to the server: {}:{}", document->config.service_ip, document->config.service_port);
+                        LOG_ERROR("Error connecting to the server: {}:{}", config.service_ip, config.service_port);
                     }
                     else
                     {
