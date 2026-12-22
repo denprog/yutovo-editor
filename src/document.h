@@ -35,6 +35,8 @@ namespace yutovo
 
 constexpr int lookback_limit = 10; //how many recent tasks / neighbour paragraphs the redraw and visible-paragraph lookups inspect
 
+constexpr size_t max_cached_char_widths = 256 * 1024; //upper bound on the memoized char widths; the cache is dropped when exceeded
+
 class Document
 {
 public:
@@ -564,6 +566,7 @@ private:
     int include_pos = -1;
 
     std::map<StringFormatPtr, std::map<char32_t, int>> char_widths;
+    size_t cached_char_widths = 0; //total entries of char_widths, for the cap
 
 public:
     CaretPtr caret;

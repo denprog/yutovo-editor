@@ -4987,13 +4987,21 @@ void Document::UpdateChanged()
 
 int Document::GetCharWidth(const StringFormatPtr& format, const char32_t symbol)
 {
-    auto& widths = char_widths[format];
-    auto w_it = widths.find(symbol);
-    if (w_it != widths.end())
-        return w_it->second;
+    {
+        auto& widths = char_widths[format];
+        auto w_it = widths.find(symbol);
+        if (w_it != widths.end())
+            return w_it->second;
+    }
     std::u32string s(1, symbol);
     int w = window->GetTextSize(s, format).width;
-    widths[symbol] = w;
+    if (cached_char_widths >= max_cached_char_widths)
+    {
+        char_widths.clear();
+        cached_char_widths = 0;
+    }
+    char_widths[format][symbol] = w;
+    ++cached_char_widths;
     return w;
 }
 
