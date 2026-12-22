@@ -581,4 +581,36 @@ TEST_F(DocumentTest, images12)
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(ElementId{0, 0, 0, 0})) << document.GetEditorState().ToString();
 }
 
+//A png whose IHDR declares huge dimensions must be rejected by PngToRgba instead of allocating gigabytes of RGBA
+TEST_F(DocumentTest, images13)
+{
+    //a small valid png
+    std::vector<unsigned char> rgba(4 * 4 * 4, 0);
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j)
+        {
+            rgba[(i * 4 + j) * 4] = static_cast<unsigned char>(i * 60);
+            rgba[(i * 4 + j) * 4 + 1] = static_cast<unsigned char>(j * 60);
+            rgba[(i * 4 + j) * 4 + 3] = 255;
+        }
+    std::vector<unsigned char> png;
+    RgbaToPng(rgba, 4, 4, png);
+    ASSERT_TRUE(png.size() > 24);
+
+    //the plain image decodes
+    std::vector<unsigned char> decoded;
+    int w = 0, h = 0;
+    ASSERT_TRUE(PngToRgba(png, decoded, w, h));
+    ASSERT_TRUE(w == 4 && h == 4);
+
+    //patch the IHDR to claim 65535x65535 (bytes 16..19 width, 20..23 height, big endian)
+    std::vector<unsigned char> bomb = png;
+    bomb[16] = bomb[17] = bomb[18] = 0;
+    bomb[19] = 0xFF;
+    bomb[20] = bomb[21] = bomb[22] = 0;
+    bomb[23] = 0xFF;
+    ASSERT_FALSE(PngToRgba(bomb, decoded, w, h));
+    ASSERT_TRUE(decoded.empty());
+}
+
 }

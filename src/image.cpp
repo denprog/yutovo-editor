@@ -155,6 +155,7 @@ void Image::Base64Decode()
     for (int i = 0; i < 64; ++i)
         t[base64_chars[i]] = i;
 
+    picture.clear();
     uint32_t val = 0;
     int valb = -8;
     for (uchar c : image_base64)
@@ -167,6 +168,8 @@ void Image::Base64Decode()
         {
             picture.push_back(char((val >> valb) & 0xFF));
             valb -= 8;
+            if (picture.size() >= max_image_bytes) //stop decoding oversized payloads from untrusted documents
+                break;
         }
     }
 }

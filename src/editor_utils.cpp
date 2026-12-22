@@ -57,6 +57,7 @@
 #include "document.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb_image/stb_image_write.h>
+#define STBI_MAX_DIMENSIONS 8192 //reject images with huge declared dimensions
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image/stb_image.h>
 
@@ -826,6 +827,8 @@ std::vector<unsigned char> Base64Decode(const std::string& base64)
         {
             res.push_back(char((val >> valb) & 0xFF));
             valb -= 8;
+            if (res.size() >= max_image_bytes) //stop decoding oversized payloads from untrusted documents
+                return res;
         }
     }
     return res;
