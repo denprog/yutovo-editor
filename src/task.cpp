@@ -1941,6 +1941,14 @@ bool LoadTask::Execute()
     else if (filename.substr(filename.find_last_of(".") + 1) == "yut")
     {
         std::string open_filename = filename; //for includes it can be resolved relative to the current document
+        //the include file name comes from the (untrusted) config of an opened document - reject path traversal
+        if (include && !IsSafeIncludePath(filename))
+        {
+            window->OnLoadResult(id, IOResult::InputStreamError, document_id);
+            document->text->ReSolve();
+            LOG_ERROR("Include file '{}' is rejected: unsafe path", filename);
+            return false;
+        }
         std::ifstream file;
 #ifdef _WIN32
         file = std::ifstream(yutovo_calculator::ToWString(open_filename), std::ios_base::binary);
@@ -1984,7 +1992,11 @@ bool LoadTask::Execute()
         }
 
         if (!include)
+        {
             document->path = filename;
+            document->include_file_names.clear();
+            document->include_file_names.push_back(filename); //remember the root file for the name-based cycle check
+        }
 
         if (DecompressGzip(file, json)) //try to open as compressed file
         {
@@ -2229,6 +2241,7 @@ bool LoadTask::Execute()
     {
         if (doc.HasMember("file_guid") && doc["file_guid"].IsString())
             document->include_file_guids.push_back(doc["file_guid"].GetString());
+        document->include_file_names.push_back(filename); //the cycle check must work when the included file carries no file_guid
     }
 
     document->Redraw();
@@ -2264,7 +2277,8 @@ bool LoadTask::LoadJson(rapidjson::Document& doc)
             c.FromJson(d, alloc);
             for (Config::IncludeDocument& inc : c.include_documents.documents)
             {
-                if (!CheckIncludeDocument(inc.file_name))
+                //check the name against the chain of loaded files
+                if (!document->IsIncludeFileLoaded(inc.file_name))
                 {
                     LOG_ERROR("Error circle include files");
                     int i = 0;

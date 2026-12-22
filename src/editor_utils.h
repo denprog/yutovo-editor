@@ -508,6 +508,8 @@ std::vector<unsigned char> Base64Decode(const std::string& base64);
 
 bool IsComparison(const ElementType type);
 
+bool IsSafeIncludePath(const std::string& filename);
+
 int BracketDepth(Elements* _elements, const int count);
 
 #define LOG_TRACE(...) \

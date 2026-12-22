@@ -3589,11 +3589,30 @@ void Document::ClearIncludes()
     std::queue<std::pair<int, std::string>> c;
     std::swap(include_documents, c);
     include_file_guids.clear();
+    include_file_names.clear();
 }
 
 void Document::AddInclude(const std::string& filename, const int document_id)
 {
+    if (!IsSafeIncludePath(filename))
+    {
+        LOG_ERROR("Include file '{}' is rejected: unsafe path", filename);
+        return;
+    }
     include_documents.push({document_id, filename});
+}
+
+bool Document::IsIncludeFileLoaded(const std::string& filename)
+{
+    const std::filesystem::path p = std::filesystem::path(filename).lexically_normal();
+    if (std::filesystem::path(path).lexically_normal() == p)
+        return false;
+    for (auto& name : include_file_names)
+    {
+        if (std::filesystem::path(name).lexically_normal() == p)
+            return false;
+    }
+    return true;
 }
 
 void Document::LoadNextInclude()

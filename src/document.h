@@ -288,6 +288,7 @@ public:
     void ClearIncludes();
     void AddInclude(const std::string& filename, const int document_id);
     void LoadNextInclude();
+    bool IsIncludeFileLoaded(const std::string& filename);
 
     uint Copy(std::u32string& out_json, std::u32string& out_text);
     uint Copy(std::u32string& out_json, std::u32string& out_text, std::vector<unsigned char>& out_image);
@@ -596,6 +597,7 @@ public:
 private:
     std::queue<std::pair<int, std::string>> include_documents;
     std::vector<std::string> include_file_guids; //for checking circle includes
+    std::vector<std::string> include_file_names; //for checking circle includes when file_guid is missing
 
     std::list<TaskPtr> tasks;
     std::deque<TaskPtr> undo_tasks;

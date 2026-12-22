@@ -8,6 +8,7 @@
 #include "editor_utils.h"
 #include <limits>
 #include <cmath>
+#include <filesystem>
 #include "row.h"
 #include "str.h"
 #include "image.h"
@@ -834,6 +835,21 @@ bool IsComparison(const ElementType type)
 {
     return type == ElementType::EQUAL || type == ElementType::GREATER || type == ElementType::LESS ||
         type == ElementType::GREATER_EQUAL || type == ElementType::LESS_EQUAL || type == ElementType::NOT_EQUAL;
+}
+
+bool IsSafeIncludePath(const std::string& filename)
+{
+    if (filename.empty())
+        return false;
+    const std::filesystem::path p(filename);
+    if (p.is_absolute())
+        return false;
+    for (const auto& part : p)
+    {
+        if (part == "..")
+            return false;
+    }
+    return true;
 }
 
 int BracketDepth(Elements* _elements, const int count)

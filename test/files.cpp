@@ -3054,6 +3054,50 @@ TEST_F(IncludeDocumentsTest, include_files22)
         ) << ToBasicString(document.ToText());
 }
 
+//Unsafe include paths (path traversal from an untrusted config) are rejected: the include is never queued nor loaded
+TEST_F(IncludeDocumentsTest, include_files23)
+{
+    Start(600);
+
+    uint load_include_count = 0;
+    EXPECT_CALL(window_mock, OnLoadInclude).WillRepeatedly(
+        [&](const std::string& file_name, const int document_id)
+        {
+            ++load_include_count;
+            return 0u;
+        });
+
+    std::atomic<int> error_results = 0;
+    EXPECT_CALL(window_mock, OnLoadResult).WillRepeatedly(
+        [&](const uint task_id, IOResult result, const int document_id)
+        {
+            if (result != IOResult::Success)
+                ++error_results;
+        });
+
+    document.WaitTask(document.New());
+    document.WaitTask(document.InsertString("text", true));
+
+    //an include with a ".." component is dropped by AddInclude - OnLoadInclude must not fire
+    document.WaitTask(document.SetIncludeDocuments(std::vector{std::string("../outside.yut")}));
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(load_include_count == 0);
+
+    //an absolute path is dropped too
+    document.WaitTask(document.SetIncludeDocuments(std::vector{std::string("/etc/passwd")}));
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(load_include_count == 0);
+
+    //a direct LoadInclude call with an unsafe path is rejected with a load error
+    document.LoadInclude("../outside.yut");
+    document.WaitLoad();
+    std::this_thread::sleep_for(200ms);
+    ASSERT_TRUE(load_include_count == 0);
+    ASSERT_TRUE(error_results >= 1);
+
+    ASSERT_TRUE(document.ToText() == U"text") << ToBasicString(document.ToText());
+}
+
 //Load a document with excessively deep element nesting: it must fail cleanly instead of crashing on recursive json parsing
 TEST_F(DocumentTest, files35)
 {
