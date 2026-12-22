@@ -4626,6 +4626,9 @@ void Document::AddErrorMark(const ElementId& _id, int start, int size)
     auto el = GetElement(_id);
     if (!el)
         return;
+    //clamp the came range to the container
+    start = std::max(0, start);
+    size = std::min(size, static_cast<int>(el->elements->Count()) - start);
     for (int i = start; i < start + size; ++i)
         el->elements->Get(i)->error_mark = true;
     
