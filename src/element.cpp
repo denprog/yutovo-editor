@@ -1636,10 +1636,12 @@ uint Elements::Size() const
 
 Rect Elements::GetCaretRect(const uint pos) const
 {
+    if (elements.empty())
+        return parent->rect;
     Rect r;
-    if (pos == Count())
+    if (pos >= Count())
     {
-        Rect& rect = elements[pos - 1]->rect;
+        Rect& rect = elements[Count() - 1]->rect;
         r = Rect{rect.GetRight() + 1, rect.top - 1, 2, rect.height + 2}; //for last caret state draw one line
     }
     else
