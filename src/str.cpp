@@ -612,7 +612,7 @@ bool String::Split(const uint width, bool split_more)
 
     //fast path for long plain strings: binary search using direct text measurements
     //CodeString overrides GetTextSize to add visual gaps between digits, so it must use the original path
-    if (type != ElementType::CODE_STRING && len > 1000 && stretch_width == 0 && str.find(U'\t') == std::u32string::npos)
+    if (type != ElementType::CODE_STRING && len > min_length_for_binary_search && stretch_width == 0 && str.find(U'\t') == std::u32string::npos)
     {
         //find the largest position p such that the width of the prefix [0, p) fits
         int low = 0, high = len;
@@ -965,8 +965,8 @@ void String::UpdateLevel(uint8_t _level)
             return;
         s = (int)format->size - (int)(_level - old_level) * 2;
     }
-    if (s < 8)
-        s = 8;
+    if (s < min_font_size)
+        s = min_font_size;
     format = document->GetStringFormat(format->family, s, format->bold, format->italic, format->underline, 
         format->strikethrough, format->subscript, format->superscript, format->text_color, format->text_bg_color);
     Rescale();

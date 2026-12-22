@@ -20,6 +20,8 @@ namespace yutovo
 
 typedef std::shared_ptr<Element> ElementPtr;
 
+constexpr int min_font_size = 8; //the smallest font size a string is reduced to when its level grows
+
 struct StringFormat
 {
     StringFormat() = default;

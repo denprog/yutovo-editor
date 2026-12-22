@@ -33,6 +33,8 @@
 namespace yutovo
 {
 
+constexpr int lookback_limit = 10; //how many recent tasks / neighbour paragraphs the redraw and visible-paragraph lookups inspect
+
 class Document
 {
 public:

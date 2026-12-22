@@ -16,6 +16,8 @@
 namespace yutovo
 {
 
+constexpr int min_length_for_binary_search = 1000; //plain strings longer than this use the binary-search fast path in GetCharPos-like lookups
+
 class String : public Element
 {
 public:

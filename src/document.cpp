@@ -3481,7 +3481,7 @@ bool Document::WillRedraw(const ElementId& id, bool move_into_view)
 {
     std::lock_guard<std::recursive_mutex> lock(tasks_mutex);
     int i = 0;
-    for (auto it = tasks.rbegin(); it != tasks.rend() && i < 10; ++it, ++i)
+    for (auto it = tasks.rbegin(); it != tasks.rend() && i < lookback_limit; ++it, ++i)
     {
         TaskPtr& t = *it;
         RedrawTask* redraw_task = dynamic_cast<RedrawTask*>(t.get());
@@ -4579,7 +4579,7 @@ ElementId Document::GetFirstVisibleParagraph()
         }
 
         //try to find a visible paragraph above
-        for (int i = 0; i < 10 && pos >= 0; ++i, --pos)
+        for (int i = 0; i < lookback_limit && pos >= 0; ++i, --pos)
         {
             auto el = p->parent->elements->Get(pos);
             if (IsVisible(el->id))
@@ -4597,7 +4597,7 @@ ElementId Document::GetFirstVisibleParagraph()
         }
 
         //try to find a visible paragraph below
-        for (int i = 0; i < 10 && pos >= 0; ++i, ++pos)
+        for (int i = 0; i < lookback_limit && pos >= 0; ++i, ++pos)
         {
             auto el = p->parent->elements->Get(pos);
             if (IsVisible(el->id))
