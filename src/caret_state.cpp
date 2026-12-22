@@ -98,16 +98,22 @@ void CaretState::SetState(const ElementId _id)
 
 void CaretState::SetPos(const uint pos)
 {
+    if (id.empty())
+        return;
     id[id.size() - 1] = pos;
 }
 
 uint CaretState::GetPos() const
 {
+    if (id.empty())
+        return 0;
     return id[id.size() - 1];
 }
 
 ElementId CaretState::GetParent() const
 {
+    if (id.empty())
+        return id;
     ElementId _id(id);
     _id.erase(_id.end() - 1);
     return _id;
