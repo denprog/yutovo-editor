@@ -237,7 +237,7 @@ void SolverTask::FillCastUnits(const rapidjson::Value& doc, Value& value)
 
 void SolverTask::FillError(rapidjson::Document& doc, Result& result)
 {
-    if (doc["error"].IsObject())
+    if (doc.HasMember("error") && doc["error"].IsObject())
     {
         auto error = doc["error"].GetObject();
         if (error.HasMember("error_code") && error["error_code"].IsInt())
