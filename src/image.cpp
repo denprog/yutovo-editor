@@ -151,27 +151,7 @@ void Image::Base64Encode()
 
 void Image::Base64Decode()
 {
-    std::vector<int> t(256, -1);
-    for (int i = 0; i < 64; ++i)
-        t[base64_chars[i]] = i;
-
-    picture.clear();
-    uint32_t val = 0;
-    int valb = -8;
-    for (uchar c : image_base64)
-    {
-        if (t[c] == -1)
-            break;
-        val = (val << 6) + t[c];
-        valb += 6;
-        if (valb >= 0)
-        {
-            picture.push_back(char((val >> valb) & 0xFF));
-            valb -= 8;
-            if (picture.size() >= max_image_bytes) //stop decoding oversized payloads from untrusted documents
-                break;
-        }
-    }
+    picture = yutovo::Base64Decode(image_base64);
 }
 
 void Image::SetBrokenImage()
