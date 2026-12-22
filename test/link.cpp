@@ -794,4 +794,40 @@ TEST_F(DocumentTest, link16)
     ASSERT_TRUE(document.GetEditorState() == MakeEditorState(ElementId{0, 0, 0, 0, 4})) << document.GetEditorState().ToString();
 }
 
+//Clicking a link hands the front-end only whitelisted schemes (http/https/mailto or relative),
+//the same rule the html export applies; a rejected url is not opened and not marked visited
+TEST_F(DocumentTest, link17)
+{
+    Start(600);
+
+    uint clicked = 0;
+    std::u32string clicked_url;
+    EXPECT_CALL(window_mock, OnLinkClicked).WillRepeatedly(
+        [&](ElementId id, const std::u32string& url)
+        {
+            ++clicked;
+            clicked_url = url;
+        });
+
+    document.WaitTask(document.InsertLink(U"link", U"file:///etc/passwd", true));
+    Rect rect;
+    document.GetElementRect(ElementId{0, 0, 0, 0}, rect);
+    document.WaitTask(document.MoveCaret(rect.GetRight() - 10, rect.top + 1, true)); //click on the link
+    ASSERT_TRUE(clicked == 0);
+    //the visit was rejected - the link color stays the plain blue of an unvisited link
+    ASSERT_TRUE(document.ToHtml().find("rgba(0,0,255,255)") != std::string::npos) << document.ToHtml();
+
+    document.WaitTask(document.InsertLink(U"link", U"javascript:alert(1)", true));
+    document.GetElementRect(ElementId{0, 0, 0, 0}, rect);
+    document.WaitTask(document.MoveCaret(rect.GetRight() - 10, rect.top + 1, true));
+    ASSERT_TRUE(clicked == 0);
+    ASSERT_TRUE(document.ToHtml().find("rgba(0,0,255,255)") != std::string::npos) << document.ToHtml();
+
+    document.WaitTask(document.InsertLink(U"link", U"  https://yutovo.com  ", true));
+    document.GetElementRect(ElementId{0, 0, 0, 0}, rect);
+    document.WaitTask(document.MoveCaret(rect.GetRight() - 10, rect.top + 1, true));
+    ASSERT_TRUE(clicked == 1);
+    ASSERT_TRUE(clicked_url == U"https://yutovo.com") << ToBasicString(clicked_url); //the normalized (trimmed) url is passed
+}
+
 }

@@ -6,6 +6,7 @@
  */
 
 #include "link.h"
+#include "editor_utils.h"
 #include <boost/lexical_cast.hpp>
 #include <boost/uuid/uuid_io.hpp>
 
@@ -294,8 +295,11 @@ bool Link::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode, 
 
 void Link::Visit()
 {
-    window->OnLinkClicked(id, url);
-    format = document->GetStringFormat(format->family, format->size, format->bold, format->italic, format->underline, format->strikethrough, 
+    const std::u32string _url = SanitizeLinkUrl(url);
+    if (_url.empty())
+        return;
+    window->OnLinkClicked(id, _url);
+    format = document->GetStringFormat(format->family, format->size, format->bold, format->italic, format->underline, format->strikethrough,
         format->subscript, format->superscript, document->config.link_visited_color, format->text_bg_color, format->text_bg_selection_color);
     document->Redraw(id, false);
 }

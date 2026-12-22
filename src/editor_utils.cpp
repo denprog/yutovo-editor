@@ -590,7 +590,8 @@ std::string FontFamilyToHtml(const std::string& family)
     return EscapeHtml(s);
 }
 
-std::string LinkUrlToHtml(const std::u32string& url)
+//Normalized url if its scheme is allowed (http/https/mailto or a relative url without a scheme)
+std::u32string SanitizeLinkUrl(const std::u32string& url)
 {
     auto is_space_or_control =
         [](char32_t c) -> bool
@@ -641,14 +642,24 @@ std::string LinkUrlToHtml(const std::u32string& url)
             if (!is_alpha(c) && !(c >= U'0' && c <= U'9') && c != U'+' && c != U'-' && c != U'.')
                 valid = false;
         }
+        if (valid)
+        {
+            std::string lower;
+            for (char32_t c : scheme)
+                lower += static_cast<char>(c >= U'A' && c <= U'Z' ? c + (U'a' - U'A') : c);
+            valid = lower == "http" || lower == "https" || lower == "mailto";
+        }
         if (!valid)
-            return "#";
-        std::string lower;
-        for (char32_t c : scheme)
-            lower += static_cast<char>(c >= U'A' && c <= U'Z' ? c + (U'a' - U'A') : c);
-        if (lower != "http" && lower != "https" && lower != "mailto")
-            return "#";
+            return {};
     }
+    return normalized;
+}
+
+std::string LinkUrlToHtml(const std::u32string& url)
+{
+    const std::u32string normalized = SanitizeLinkUrl(url);
+    if (normalized.empty())
+        return "#";
     return EscapeHtml(ToBasicString(normalized));
 }
 
