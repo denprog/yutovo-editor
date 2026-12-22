@@ -34,7 +34,7 @@ OnlyShapeFormula::OnlyShapeFormula(Document* _document, char32_t _symbol) :
 
 OnlyShapeFormula::OnlyShapeFormula(const OnlyShapeFormula& source) :
     Formula(source),
-    shape((Shape*)elements->Get(0).get()),
+    shape(dynamic_cast<Shape*>(elements->Get(0).get())),
     symbol(source.symbol)
 {
 }

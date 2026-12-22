@@ -82,7 +82,7 @@ bool Block::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode,
             {
                 if (!_els[0]->IsEmpty())
                 {
-                    ElementPtr row = ((Paragraph*)_els[i].get())->GetPlainRow();
+                    ElementPtr row = dynamic_cast<Paragraph*>(_els[i].get())->GetPlainRow();
                     els.clear();
                     els.push_back(row);
                     cur = document->GetElement(caret->GetElement()->id);
@@ -116,7 +116,7 @@ bool Block::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode,
                         if (with_undo)
                             document->StoreUndo(id, k + 1, 1, 0, UndoTask::UndoOperation::DELETE);
 
-                        ElementPtr row = ((Paragraph*)_els[i].get())->GetPlainRow();
+                        ElementPtr row = dynamic_cast<Paragraph*>(_els[i].get())->GetPlainRow();
                         els.clear();
                         els.push_back(row);
                         cur = document->GetElement(caret->GetElement()->id);
@@ -125,7 +125,7 @@ bool Block::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode,
                     }
                     else
                     {
-                        Paragraph* p = ((Paragraph*)_els[i].get());
+                        Paragraph* p = dynamic_cast<Paragraph*>(_els[i].get());
                         p->MakePlain();
                         els.push_back(_els[i]);
                         if (!InsertElements(els, insert_mode, with_undo, changed_element))

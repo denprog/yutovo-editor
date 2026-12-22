@@ -177,7 +177,7 @@ bool CodeParagraph<T>::AfterInsert(bool with_undo)
     if (graph)
     {
         PlotFormat plot_format;
-        ((Graph*)graph.get())->GetPlotFormat(yutovo::GetChildPos(id), plot_format);
+        dynamic_cast<Graph*>(graph.get())->GetPlotFormat(yutovo::GetChildPos(id), plot_format);
         SetMarker(U"█", document->GetStringFormat(f->family, f->size, f->bold, f->italic, f->underline, f->strikethrough,
             f->subscript, f->superscript, plot_format.color, f->text_bg_color, f->text_bg_selection_color));
     }

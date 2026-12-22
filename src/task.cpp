@@ -199,19 +199,19 @@ bool InsertElementsTask::Execute()
                 auto s = el->ToText();
                 if (s.length() > 1 && s[0] == U'\"' && s[s.length() - 1] == U'\"' && caret_state.GetPos() > 0 && caret_state.GetPos() < s.length())
                 {
-                    ((String*)el.get())->SetString(U"\"\"");
+                    dynamic_cast<String*>(el.get())->SetString(U"\"\"");
                     caret_state.SetPos(1);
                     document->caret->SetPos(1);
                 }
                 else if (s.length() > 0 && s[0] == U'\"' && caret_state.GetPos() > 0)
                 {
-                    ((String*)el.get())->SetString(U"\"");
+                    dynamic_cast<String*>(el.get())->SetString(U"\"");
                     caret_state.SetPos(1);
                     document->caret->SetPos(1);
                 }
                 else
                 {
-                    ((String*)el.get())->SetString(U"");
+                    dynamic_cast<String*>(el.get())->SetString(U"");
                     caret_state.SetPos(0);
                     document->caret->SetPos(0);
                 }
@@ -286,7 +286,7 @@ bool InsertElementsTask::Execute()
         if (t->type == ElementType::PARAGRAPH && (code || text_block))
         {
             //change type of paragraph
-            _elements.emplace_back(new CodeParagraph<>((Paragraph*)t.get()));
+            _elements.emplace_back(new CodeParagraph<>(dynamic_cast<Paragraph*>(t.get())));
             continue;
         }
         if (t->type == ElementType::STRING)
@@ -387,7 +387,7 @@ bool InsertElementsTask::Execute()
     {
         //undo must return the caret to the line of the read-only element
         for (size_t i = last_undo_size; i < document->undo_tasks.size(); ++i)
-            ((UndoTask*)document->undo_tasks[i].get())->readonly_before_state = readonly_state;
+            dynamic_cast<UndoTask*>(document->undo_tasks[i].get())->readonly_before_state = readonly_state;
     }
 
     document->pasting = false;
@@ -643,7 +643,7 @@ bool InsertFormulasTask::Execute()
             {
                 if (with_undo)
                     document->StoreUndo(el->parent->id);
-                ((String*)el.get())->SetString(U"");
+                dynamic_cast<String*>(el.get())->SetString(U"");
                 caret_state.SetPos(0);
                 document->caret->SetPos(0);
             }
@@ -1516,7 +1516,7 @@ bool MoveCaretTask::Execute()
                     {
                         Rect r = _el->GetAbsoluteRect();
                         if (r.IsPointInside(point.x, point.y))
-                            ((Link*)_el.get())->Visit();
+                            dynamic_cast<Link*>(_el.get())->Visit();
                     }
                 }
             }
@@ -2465,7 +2465,7 @@ bool CopyTask::Execute()
             if (i > 0 && !document->IsParagraph(copy[i - 1]))
                 _copy.push_back(document->CreateParagraph(el->id));
             if (!el->IsEmpty())
-                _copy.push_back(((Paragraph*)el.get())->GetPlainRow());
+                _copy.push_back(dynamic_cast<Paragraph*>(el.get())->GetPlainRow());
             if (i < copy.size() - 1)
             {
                 _copy.push_back(document->CreateParagraph(el->id));
@@ -2520,7 +2520,7 @@ bool CopyTask::Execute()
         while (image != nullptr && document->IsRow(image) && image->elements->Count() == 1)
             image = image->elements->Get(0);
         if (image != nullptr && image->type == ElementType::IMAGE)
-            *out_image = ((Image*)image.get())->picture;
+            *out_image = dynamic_cast<Image*>(image.get())->picture;
     }
 
     for (auto& el : copy)
@@ -2997,7 +2997,7 @@ bool SetResultTypeTask::Execute()
     auto el = document->FindParent(id, ElementType::EQUATION);
     if (!el)
         return false;
-    if (!((Equation*)el.get())->SetResult(result_type, with_undo))
+    if (!dynamic_cast<Equation*>(el.get())->SetResult(result_type, with_undo))
         return false;
     Remake(el->id, true);
     return true;
@@ -3129,7 +3129,7 @@ bool SetStringTask::Execute()
     else if (document->IsGraph(s))
     {
         //the reply of an async translation of a graph error message
-        ((Graph*)s.get())->error_str = ToBasicString(str);
+        dynamic_cast<Graph*>(s.get())->error_str = ToBasicString(str);
         Remake(s->id, true);
         return true;
     }

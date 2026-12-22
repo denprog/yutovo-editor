@@ -201,12 +201,12 @@ void System::LogicalIdChanged(const LogicalId& last_id)
         return;
 
     //move the equations in the solver; a system moved inside a formula stops being a statement
-    document->RemoveIdentifier(last_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+    document->RemoveIdentifier(last_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
     if (!IsPartOfFormula())
     {
         ParserString expr;
         ToParserString(expr);
-        document->SetIdentifier(logical_id, guid, ((CodeBlock*)code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
+        document->SetIdentifier(logical_id, guid, dynamic_cast<CodeBlock*>(code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
             ToText(), expr.Text(), document->config.solve_delay);
     }
     else
@@ -225,7 +225,7 @@ void System::BeforeDelete()
         auto code = document->FindParent(id, ElementType::CODE_BLOCK);
         if (code)
         {
-            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+            document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
             for (const auto& dependency : dependencies)
                 document->ReSolveDependencies(logical_id, ToUtfString(dependency));
         }
@@ -271,14 +271,14 @@ void System::ReSolve(bool if_error, bool force)
         {
             //the equations define no identifier: an incomplete row withdraws the remembered equations,
             //the rows depending on their names are re-solved directly
-            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+            document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
             for (const auto& dependency : dependencies)
                 document->ReSolveDependencies(logical_id, ToUtfString(dependency));
         }
         else
         {
-            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
-            document->SetIdentifier(logical_id, guid, ((CodeBlock*)code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
+            document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
+            document->SetIdentifier(logical_id, guid, dynamic_cast<CodeBlock*>(code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
                 ToText(), expr.Text(), document->config.solve_delay);
             last_expression = expr;
         }

@@ -94,7 +94,7 @@ bool Row::Remake(bool with_elements)
     ParagraphFormatPtr format = parent->GetParagraphFormat();
     if (type == ElementType::ROW && format->alignment == ParagraphFormat::Alignment::Justify && yutovo::GetChildPos(id) != parent->elements->Count() - 1)
     {
-        int page_width = ((Text*)parent->parent)->pixel_size.width;
+        int page_width = dynamic_cast<Text*>(parent->parent)->pixel_size.width;
         int line_width = page_width - format->indent_before - format->indent_after;
         std::map<int, int> elements_spaces;
         int all_spaces = 0;
@@ -105,7 +105,7 @@ bool Row::Remake(bool with_elements)
             el->GetMargin(left_m, top_m, right_m, bottom_m);
             if (el->type == ElementType::STRING) //only strings can be stretched
             {
-                ((String*)el.get())->SetStretchWidth(0);
+                dynamic_cast<String*>(el.get())->SetStretchWidth(0);
                 std::u32string s = el->ToText();
                 int spaces = std::count_if(s.begin(), s.end(),
                     [](char32_t c)
@@ -128,7 +128,7 @@ bool Row::Remake(bool with_elements)
                 for (auto s : elements_spaces)
                 {
                     auto el = elements->Get(s.first);
-                    ((String*)el.get())->SetStretchWidth(k * s.second); //stretch the string proportionaly
+                    dynamic_cast<String*>(el.get())->SetStretchWidth(k * s.second); //stretch the string proportionaly
                 }
             }
             for (int i = 0; i < elements->Count(); ++i)
@@ -271,8 +271,8 @@ bool Row::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode, b
                 if (r->format)
                 {
                     //the pasted paragraph adopts the copied one's format - the list marker is a part of it and needs its own members
-                    ((Paragraph*)parent)->format = r->format;
-                    ((Paragraph*)parent)->ApplyFormatMarker();
+                    dynamic_cast<Paragraph*>(parent)->format = r->format;
+                    dynamic_cast<Paragraph*>(parent)->ApplyFormatMarker();
                 }
             }
             for (int i = 0; i < el->elements->Count(); ++i)

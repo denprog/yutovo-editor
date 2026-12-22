@@ -317,7 +317,7 @@ void ResultRow::BeforeDelete()
         auto code = document->FindParent(id, ElementType::CODE_BLOCK);
         if (!code)
             return;
-        document->BreakSolving(solving_id, guid, ((CodeBlock*)code.get())->code_id);
+        document->BreakSolving(solving_id, guid, dynamic_cast<CodeBlock*>(code.get())->code_id);
         solving = false;
     }
 }
@@ -778,7 +778,7 @@ ElementPtr ResultRow::GetCurRow()
 int ResultRow::GetCodeId()
 {
     auto code = document->FindParent(id, ElementType::CODE_BLOCK);
-    return ((CodeBlock*)code.get())->code_id;
+    return dynamic_cast<CodeBlock*>(code.get())->code_id;
 }
 
 //RealResult
@@ -1982,9 +1982,9 @@ void SymbolicRationalResult::PutResult(Result& result)
                         el2->type == ElementType::CODE_STRING &&
                         el3->type == ElementType::CODE_STRING)
                     {
-                        std::string s1 = ToBasicString(((CodeString*)el1.get())->ToText());
-                        std::string s2 = ToBasicString(((CodeString*)el2.get())->ToText());
-                        std::string s3 = ToBasicString(((CodeString*)el3.get())->ToText());
+                        std::string s1 = ToBasicString(dynamic_cast<CodeString*>(el1.get())->ToText());
+                        std::string s2 = ToBasicString(dynamic_cast<CodeString*>(el2.get())->ToText());
+                        std::string s3 = ToBasicString(dynamic_cast<CodeString*>(el3.get())->ToText());
                         if (s2 == "/" && IsNumericString(s1) && IsNumericString(s3))
                         {
                             Division* d = new Division(this);
@@ -2950,10 +2950,10 @@ void AutoResult::GetCastUnits(std::vector<yutovo_calculator::Unit>& cast_units)
     switch (el->type)
     {
     case ElementType::REAL_RESULT:
-        cast_units = ((RealResult*)el.get())->cast_units;
+        cast_units = dynamic_cast<RealResult*>(el.get())->cast_units;
         break;
     case ElementType::RATIONAL_RESULT:
-        cast_units = ((RationalResult*)el.get())->cast_units;
+        cast_units = dynamic_cast<RationalResult*>(el.get())->cast_units;
         break;
     default:
         break;

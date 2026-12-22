@@ -141,7 +141,7 @@ bool Assignment::DeleteElements(bool left, bool with_undo, ElementId& changed_el
         auto code = document->FindParent(id, ElementType::CODE_BLOCK);
         if (!code)
             return false;
-        document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, last_identifier, document->config.solve_delay);
+        document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, last_identifier, document->config.solve_delay);
     }
 
     return MiddleShapeFormula::DeleteElements(left, with_undo, changed_element);
@@ -164,9 +164,9 @@ void Assignment::LogicalIdChanged(const LogicalId& last_id)
     last_expression = expr;
             
     //move the identifier in the solver; an assignment moved inside a formula stops being a declaration
-    document->RemoveIdentifier(last_id, ((CodeBlock*)code.get())->code_id, last_identifier, document->config.solve_delay);
+    document->RemoveIdentifier(last_id, dynamic_cast<CodeBlock*>(code.get())->code_id, last_identifier, document->config.solve_delay);
     if (!IsPartOfFormula())
-        document->SetIdentifier(logical_id, guid, ((CodeBlock*)code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
+        document->SetIdentifier(logical_id, guid, dynamic_cast<CodeBlock*>(code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
             GetFirst()->ToText(), last_expression.Text(), document->config.solve_delay);
     else
         last_identifier = U"";
@@ -235,7 +235,7 @@ void Assignment::BeforeDelete()
     {
         auto code = document->FindParent(id, ElementType::CODE_BLOCK);
         if (code)
-            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, last_identifier, document->config.solve_delay);
+            document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, last_identifier, document->config.solve_delay);
     }
 }
 
@@ -285,8 +285,8 @@ void Assignment::ReSolve(bool if_error, bool force)
         if (!code)
             return;
         if (last_identifier != U"")
-            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, last_identifier, document->config.solve_delay);
-        document->SetIdentifier(logical_id, guid, ((CodeBlock*)code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
+            document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, last_identifier, document->config.solve_delay);
+        document->SetIdentifier(logical_id, guid, dynamic_cast<CodeBlock*>(code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
             GetFirst()->ToText(), expr.Text(), document->config.solve_delay);
         last_identifier = GetFirst()->ToText();
         last_expression = expr;

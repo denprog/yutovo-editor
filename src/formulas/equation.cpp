@@ -49,7 +49,7 @@ Equation::Equation(const Equation& source) :
         auto* r = GetLast()->elements->Get(0).get();
         if (dynamic_cast<ResultRow*>(r))
         {
-            result.reset((ResultRow*)r->Clone());
+            result.reset(dynamic_cast<ResultRow*>(r->Clone()));
             GetLast()->elements->Replace(result, 0);
         }
     }
@@ -91,7 +91,7 @@ bool Equation::AfterFromJson()
         auto* r = dynamic_cast<ResultRow*>(GetLast()->elements->Get(0).get());
         if (r)
         {
-            result.reset((ResultRow*)r->Clone());
+            result.reset(dynamic_cast<ResultRow*>(r->Clone()));
             GetLast()->elements->Replace(result, 0);
         }
     }

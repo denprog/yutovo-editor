@@ -690,44 +690,44 @@ UndoEquation::UndoEquation(Equation* equation) :
         return;
     auto el = equation->elements->Get(2)->elements->Get(0);
     auto result = el.get();
-    result_hidden = ((ResultRow*)result)->IsHidden();
+    result_hidden = dynamic_cast<ResultRow*>(result)->IsHidden();
     switch (result_type)
     {
     case ResultType::REAL:
-        config = ((RealResult*)result)->config;
+        config = dynamic_cast<RealResult*>(result)->config;
         return;
 	case ResultType::INTEGER:
-        config = ((IntegerResult*)result)->config;
+        config = dynamic_cast<IntegerResult*>(result)->config;
         return;
 	case ResultType::RATIONAL:
-        config = ((RationalResult*)result)->config;
+        config = dynamic_cast<RationalResult*>(result)->config;
         return;
 	case ResultType::COMPLEX:
-        config = ((ComplexResult*)result)->config;
+        config = dynamic_cast<ComplexResult*>(result)->config;
         return;
     case ResultType::ARRAY_REAL:
-        config = ((ArrayRealResult*)result)->config;
+        config = dynamic_cast<ArrayRealResult*>(result)->config;
         return;
     case ResultType::AUTO:
-        config = ((AutoResult*)result)->config;
+        config = dynamic_cast<AutoResult*>(result)->config;
         return;
     case ResultType::SYMBOLIC_REAL:
-        config = ((SymbolicRealResult*)result)->config;
+        config = dynamic_cast<SymbolicRealResult*>(result)->config;
         return;
     case ResultType::SYMBOLIC_RATIONAL:
-        config = ((SymbolicRationalResult*)result)->config;
+        config = dynamic_cast<SymbolicRationalResult*>(result)->config;
         return;
     case ResultType::SYMBOLIC_COMPLEX:
-        config = ((SymbolicComplexResult*)result)->config;
+        config = dynamic_cast<SymbolicComplexResult*>(result)->config;
         return;
     case ResultType::VECTOR_REAL:
-        config = ((VectorRealResult*)result)->config;
+        config = dynamic_cast<VectorRealResult*>(result)->config;
         return;
     case ResultType::VECTOR_RATIONAL:
-        config = ((VectorRationalResult*)result)->config;
+        config = dynamic_cast<VectorRationalResult*>(result)->config;
         return;
     case ResultType::VECTOR_COMPLEX:
-        config = ((VectorComplexResult*)result)->config;
+        config = dynamic_cast<VectorComplexResult*>(result)->config;
         return;
     default:
         assert(false);
@@ -986,7 +986,7 @@ Element* UndoMatrix::Restore(Document* document, Element* parent)
 //ConfigElement
 
 ConfigElement::ConfigElement(const Config& _config) : 
-    Element((Element*)nullptr),
+    Element(static_cast<Element*>(nullptr)),
     config(_config)
 {
 }
@@ -1007,7 +1007,7 @@ Element* UndoConfig::Restore(Document* document, Element* parent)
 //FormatElement
 
 FormatElement::FormatElement(const TextFormat& _format) : 
-    Element((Element*)nullptr),
+    Element(static_cast<Element*>(nullptr)),
     format(_format)
 {
 }
@@ -1167,7 +1167,7 @@ bool UndoBase::Restore(int undo_id, Config& config)
     if (it->second.empty())
         return false;
     ElementPtr _el(it->second[0]->Restore(document, nullptr));
-    config = ((ConfigElement*)_el.get())->config;
+    config = dynamic_cast<ConfigElement*>(_el.get())->config;
     return true;
 }
 
@@ -1179,7 +1179,7 @@ bool UndoBase::Restore(int undo_id, TextFormat& format)
     if (it->second.empty())
         return false;
     ElementPtr _el(it->second[0]->Restore(document, nullptr));
-    format = ((FormatElement*)_el.get())->format;
+    format = dynamic_cast<FormatElement*>(_el.get())->format;
     return true;
 }
 
@@ -1243,10 +1243,10 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
     switch (el->type)
     {
     case ElementType::STRING:
-        undo_element.reset(new UndoString(el->ToText(), ((String*)el.get())->format, el->can_merge));
+        undo_element.reset(new UndoString(el->ToText(), dynamic_cast<String*>(el.get())->format, el->can_merge));
         break;
     case ElementType::LINK:
-        undo_element.reset(new UndoLink(el->ToText(), ((Link*)el.get())->url, ((String*)el.get())->format, el->can_merge));
+        undo_element.reset(new UndoLink(el->ToText(), dynamic_cast<Link*>(el.get())->url, dynamic_cast<String*>(el.get())->format, el->can_merge));
         break;
     case ElementType::PARAGRAPH:
         {
@@ -1385,7 +1385,7 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
         }
         break;
     case ElementType::CODE_STRING:
-        undo_element.reset(new UndoCodeString(el->ToText(), ((CodeString*)el.get())->format, el->can_merge));
+        undo_element.reset(new UndoCodeString(el->ToText(), dynamic_cast<CodeString*>(el.get())->format, el->can_merge));
         break;
     case ElementType::SHAPE:
     case ElementType::PLUS:
@@ -1404,10 +1404,10 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
     case ElementType::OPEN_MODULE_BRACKET:
     case ElementType::CLOSE_MODULE_BRACKET:
     case ElementType::COMMA:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         break;
     case ElementType::SQUARE_ROOT:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         if (!store_element(el->elements->Get(1), undo_element))
             return nullptr;
         break;
@@ -1425,14 +1425,14 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
     case ElementType::GREATER_EQUAL:
     case ElementType::LESS_EQUAL:
     case ElementType::NOT_EQUAL:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         if (!store_element(el->elements->Get(0), undo_element))
             return nullptr;
         if (!store_element(el->elements->Get(2), undo_element))
             return nullptr;
         break;
     case ElementType::GRAPH_LINE:
-        undo_element.reset(new UndoGraphLine(((GraphLine*)el.get())));
+        undo_element.reset(new UndoGraphLine(dynamic_cast<GraphLine*>(el.get())));
         for (int i = 0; i < el->elements->Count(); ++i)
         {
             if (!store_element(el->elements->Get(i), undo_element))
@@ -1440,7 +1440,7 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
         }
         break;
     case ElementType::GRAPH_SURFACE:
-        undo_element.reset(new UndoGraphSurface(((GraphSurface*)el.get())));
+        undo_element.reset(new UndoGraphSurface(dynamic_cast<GraphSurface*>(el.get())));
         for (int i = 0; i < el->elements->Count(); ++i)
         {
             if (!store_element(el->elements->Get(i), undo_element))
@@ -1448,7 +1448,7 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
         }
         break;
     case ElementType::GRAPH_HISTOGRAM:
-        undo_element.reset(new UndoGraphHistogram(((GraphHistogram*)el.get())));
+        undo_element.reset(new UndoGraphHistogram(dynamic_cast<GraphHistogram*>(el.get())));
         for (int i = 0; i < el->elements->Count(); ++i)
         {
             if (!store_element(el->elements->Get(i), undo_element))
@@ -1457,7 +1457,7 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
         break;
     case ElementType::MATRIX:
     case ElementType::DETERMINANT:
-        undo_element.reset(new UndoMatrix(((Matrix*)el.get())));
+        undo_element.reset(new UndoMatrix(dynamic_cast<Matrix*>(el.get())));
         for (int i = 0; i < el->elements->Count(); ++i)
         {
             if (!store_element(el->elements->Get(i), undo_element))
@@ -1466,7 +1466,7 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
         break;
     case ElementType::EQUATION:
         {
-            Equation* _el((Equation*)el.get());
+            Equation* _el = dynamic_cast<Equation*>(el.get());
             undo_element.reset(new UndoEquation(_el));
             if (!store_element(el->elements->Get(0), undo_element))
                 return nullptr;
@@ -1474,7 +1474,7 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
         break;
     case ElementType::SUM:
     case ElementType::PRODUCT:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         if (!store_element(el->elements->Get(0), undo_element))
             return nullptr;
         if (!store_element(el->elements->Get(2), undo_element))
@@ -1483,7 +1483,7 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
             return nullptr;
         break;
     case ElementType::DEFINITE_INTEGRAL:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         if (!store_element(el->elements->Get(0), undo_element))
             return nullptr;
         if (!store_element(el->elements->Get(2), undo_element))
@@ -1494,33 +1494,33 @@ UndoElementPtr UndoBase::StoreElement(const LogicalId id, ElementPtr el)
             return nullptr;
         break;
     case ElementType::INDEFINITE_INTEGRAL:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         if (!store_element(el->elements->Get(1), undo_element))
             return nullptr;
         if (!store_element(el->elements->Get(3), undo_element))
             return nullptr;
         break;
     case ElementType::LIMIT:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         if (!store_element(el->elements->Get(1), undo_element))
             return nullptr;
         if (!store_element(el->elements->Get(3), undo_element))
             return nullptr;
         break;
     case ElementType::VECTOR:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         if (!store_element(el->elements->Get(1), undo_element))
             return nullptr;
         break;
     case ElementType::EVALUATION_BAR_SUBSCRIPT:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         if (!store_element(el->elements->Get(0), undo_element))
             return nullptr;
         if (!store_element(el->elements->Get(1), undo_element))
             return nullptr;
         break;
     case ElementType::SYSTEM:
-        undo_element.reset(new UndoFormula(el->type, ((Formula*)el.get())->formula_format));
+        undo_element.reset(new UndoFormula(el->type, dynamic_cast<Formula*>(el.get())->formula_format));
         for (int i = 0; i < el->elements->Count(); ++i)
         {
             if (!store_element(el->elements->Get(i), undo_element))

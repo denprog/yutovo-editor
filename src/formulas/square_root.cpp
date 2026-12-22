@@ -34,7 +34,7 @@ SquareRoot::SquareRoot(Document* _document, bool with_init) :
 
 SquareRoot::SquareRoot(const SquareRoot& source) :
     Formula(source),
-    shape((Shape*)elements->Get(0).get()),
+    shape(dynamic_cast<Shape*>(elements->Get(0).get())),
     last(elements->Get(1).get())
 {
 }

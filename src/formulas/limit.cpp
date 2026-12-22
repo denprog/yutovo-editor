@@ -506,7 +506,7 @@ int Limit::GetDirection() const
     Element* last = value->elements->Get(value->elements->Count() - 1).get();
     if (last->type != ElementType::POWER)
         return 0;
-    Power* power = (Power*)last;
+    Power* power = dynamic_cast<Power*>(last);
     std::u32string exponent = power->GetExponentRow()->ToText();
     if (exponent == U"+")
         return 1;

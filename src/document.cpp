@@ -171,7 +171,7 @@ void Document::Start()
     if (!text || text->IsEmpty())
         text.reset(new Text(this, current_text_format, true));
     else
-        ((Text*)text.get())->SetTextFormat(*current_text_format);
+        dynamic_cast<Text*>(text.get())->SetTextFormat(*current_text_format);
 
     caret->MoveToDocumentBegin(nullptr);
 
@@ -546,7 +546,7 @@ uint Document::InsertParagraph(bool with_undo)
     auto el = FindParentParagraph(c.id);
     if (!el)
         return 0;
-    ParagraphFormatPtr format = ((Paragraph*)el.get())->format;
+    ParagraphFormatPtr format = dynamic_cast<Paragraph*>(el.get())->format;
     Paragraph* source = el->type == ElementType::PARAGRAPH ? (Paragraph*)el.get() : nullptr;
     if (source && ParagraphFormat::IsListMarker(source->marker))
     {
@@ -1380,7 +1380,7 @@ uint Document::ChangeParagraphFormat(const ParagraphFormat::Alignment alignment,
         auto el = FindParentParagraph(c.id);
         if (!el)
             return 0;
-        ParagraphFormatPtr format = ((Paragraph*)el.get())->format;
+        ParagraphFormatPtr format = dynamic_cast<Paragraph*>(el.get())->format;
         format = paragraph_formats->GetFormat(format->name, alignment, format->word_wrap, format->line_spacing, format->indent_before,
             format->indent_after, format->indent_first_line, format->spacing_before, format->spacing_after, format->default_string_format,
             format->marker, config.language);
@@ -1402,8 +1402,8 @@ uint Document::SetCurrentParagraphMarker(const std::u32string& marker, bool with
             return 0;
 
         //applying the same marker again toggles it off - for the caret paragraph and the whole selection with it
-        ParagraphFormatPtr format = ((Paragraph*)el.get())->format;
-        std::u32string target = ((Paragraph*)el.get())->marker == marker ? std::u32string() : marker;
+        ParagraphFormatPtr format = dynamic_cast<Paragraph*>(el.get())->format;
+        std::u32string target = dynamic_cast<Paragraph*>(el.get())->marker == marker ? std::u32string() : marker;
         format = paragraph_formats->GetFormat(format->name, format->alignment, format->word_wrap, format->line_spacing, format->indent_before,
             format->indent_after, format->indent_first_line, format->spacing_before, format->spacing_after, format->default_string_format, target,
             config.language);
@@ -2327,7 +2327,7 @@ bool Document::GetGraphFormat(const ElementId& id, GraphFormat& format)
     ElementPtr el = GetElement(id);
     if (!IsGraph(el))
         return false;
-    format = ((Graph*)el.get())->format;
+    format = dynamic_cast<Graph*>(el.get())->format;
     return true;
 }
 
@@ -2338,7 +2338,7 @@ bool Document::GetGraphImage(const ElementId& id, std::vector<unsigned char>& pn
     if (!IsGraph(el))
         return false;
     std::string image_base64;
-    ((Graph*)el.get())->GetImage(image_base64);
+    dynamic_cast<Graph*>(el.get())->GetImage(image_base64);
     png = Base64Decode(image_base64);
     return !png.empty();
 }
@@ -2354,7 +2354,7 @@ uint Document::SetGraphFormat(const ElementId& id, const GraphFormat& format, bo
                 return false;
             if (with_undo)
                 StoreUndo(el->id);
-            ((Graph*)el.get())->format = format;
+            dynamic_cast<Graph*>(el.get())->format = format;
             return true;
         };
     tasks.emplace_back(new CallFunc(text, id, func, with_undo));
@@ -2369,7 +2369,7 @@ bool Document::GetPlotFormat(const ElementId& id, PlotFormat& format)
     ElementPtr el = GetElement(id);
     if (!el || (el->type != ElementType::GRAPH_LINE && el->type != ElementType::GRAPH_SURFACE && el->type != ElementType::GRAPH_HISTOGRAM))
         return false;
-    ((Graph*)el.get())->GetPlotFormat(format);
+    dynamic_cast<Graph*>(el.get())->GetPlotFormat(format);
     return true;
 }
 
@@ -2384,7 +2384,7 @@ uint Document::SetPlotFormat(const ElementId& id, const PlotFormat& format, bool
                 return false;
             if (with_undo)
                 StoreUndo(el->id);
-            ((Graph*)el.get())->SetPlotFormat(format);
+            dynamic_cast<Graph*>(el.get())->SetPlotFormat(format);
             return true;
         };
     tasks.emplace_back(new CallFunc(text, id, func, with_undo));
@@ -2399,8 +2399,8 @@ bool Document::GetMatrixSize(const ElementId& id, uint& rows, uint& columns)
     ElementPtr el = GetElement(id);
     if (!el || (el->type != ElementType::MATRIX && el->type != ElementType::DETERMINANT))
         return false;
-    rows = ((Matrix*)el.get())->GetRows();
-    columns = ((Matrix*)el.get())->GetColumns();
+    rows = dynamic_cast<Matrix*>(el.get())->GetRows();
+    columns = dynamic_cast<Matrix*>(el.get())->GetColumns();
     return true;
 }
 
@@ -2415,7 +2415,7 @@ uint Document::SetMatrixSize(const ElementId& id, uint rows, uint columns, bool 
                 return false;
             if (with_undo)
                 StoreUndo(el->id);
-            ((Matrix*)el.get())->Resize(rows, columns);
+            dynamic_cast<Matrix*>(el.get())->Resize(rows, columns);
             //the parser string of the containing formula may have changed - re-solve it
             ElementPtr eq = FindParent(el->id, ElementType::EQUATION);
             if (!eq)
@@ -2501,7 +2501,7 @@ uint Document::HideResult(bool with_undo)
 bool Document::GetTextFormat(TextFormat& format)
 {
     std::lock_guard<std::recursive_mutex> lock(edit_mutex);
-    format = *((Text*)text.get())->format;
+    format = *dynamic_cast<Text*>(text.get())->format;
     return true;
 }
 
@@ -2517,7 +2517,7 @@ uint Document::SetTextFormat(const TextFormat& format, bool with_undo)
                 GetTextFormat(f);
                 StoreUndo(f);
             }
-            ((Text*)text.get())->SetTextFormat(format);
+            dynamic_cast<Text*>(text.get())->SetTextFormat(format);
             return true;
         };
     tasks.emplace_back(new CallFunc(text, text->id, func, with_undo));

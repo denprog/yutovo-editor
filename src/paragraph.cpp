@@ -199,7 +199,7 @@ bool Paragraph::Remake(bool with_elements)
     
     bool changed = Element::Remake(format->alignment == ParagraphFormat::Alignment::Justify ? true : with_elements);
 
-    Text* text = type == ElementType::PARAGRAPH ? (Text*)parent : nullptr;
+    Text* text = type == ElementType::PARAGRAPH ? dynamic_cast<Text*>(parent) : nullptr;
     int left_m = 0, top_m = 0, right_m = 0, bottom_m = 0;
     int page_width = text ? text->pixel_size.width : 0;
     int indent_before = std::round(format->indent_before * document->config.scale);
@@ -436,9 +436,9 @@ void Paragraph::MakePlain()
     }
     //the marker is paragraph-level - a plain row carries the format without it; only the clipboard rows built by GetPlainRow keep the full format
     if (format->marker.empty())
-        ((Row*)row.get())->format = format;
+        dynamic_cast<Row*>(row.get())->format = format;
     else
-        ((Row*)row.get())->format = document->paragraph_formats->GetFormat(format->name, format->alignment, format->word_wrap, format->line_spacing,
+        dynamic_cast<Row*>(row.get())->format = document->paragraph_formats->GetFormat(format->name, format->alignment, format->word_wrap, format->line_spacing,
             format->indent_before, format->indent_after, format->indent_first_line, format->spacing_before, format->spacing_after,
             format->default_string_format, std::u32string(), document->config.language);
     row->MakePlain();
@@ -777,7 +777,7 @@ ElementPtr Paragraph::GetPlainRow()
             row->elements->Add(_el);
         }
     }
-    ((Row*)row.get())->format = format;
+    dynamic_cast<Row*>(row.get())->format = format;
     return row;
 }
 
@@ -811,7 +811,7 @@ uint Paragraph::GetListIndex() const
         ElementPtr el = parent->elements->Get(i);
         if (!el->IsVisible())
             continue;
-        if (el->type != ElementType::PARAGRAPH || ((Paragraph*)el.get())->marker != marker)
+        if (el->type != ElementType::PARAGRAPH || dynamic_cast<Paragraph*>(el.get())->marker != marker)
             break;
         ++index;
     }
@@ -830,7 +830,7 @@ uint Paragraph::GetListRunLength() const
         ElementPtr el = parent->elements->Get(i);
         if (!el->IsVisible())
             continue;
-        if (el->type != ElementType::PARAGRAPH || ((Paragraph*)el.get())->marker != marker)
+        if (el->type != ElementType::PARAGRAPH || dynamic_cast<Paragraph*>(el.get())->marker != marker)
             break;
         ++count;
     }

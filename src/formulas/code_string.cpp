@@ -411,7 +411,7 @@ Size CodeString::GetTextSize(const uint pos) const
     auto it = size_cache.find(pos);
     if (it == size_cache.end())
     {
-        auto& str = ((StringElements*)elements.get())->str;
+        auto& str = dynamic_cast<StringElements*>(elements.get())->str;
         if (gap == 0 || str.find(U'\t') != std::string::npos)
             return String::GetTextSize(pos);
 
@@ -494,14 +494,14 @@ void CodeString::UpdateGap()
     }
     else
     {
-        auto& str = ((StringElements*)elements.get())->str;
+        auto& str = dynamic_cast<StringElements*>(elements.get())->str;
         if (parent && parent->parent && 
             ((parent->parent->type == ElementType::SUBSCRIPT && parent->parent->elements->Count() == 3) || 
             (parent->parent->type == ElementType::INTEGER_RESULT)))
         {
             Notation notation = Notation::None;
             if (parent->parent->type == ElementType::INTEGER_RESULT)
-                notation = ((IntegerResult*)parent->parent)->config.result_notation;
+                notation = dynamic_cast<IntegerResult*>(parent->parent)->config.result_notation;
             else
             {
                 auto last = parent->parent->elements->Get(2)->ToText();
@@ -572,14 +572,14 @@ void CodeString::UpdateGap()
 
 Notation CodeString::GetNotation() const
 {
-    auto& str = ((StringElements*)elements.get())->str;
+    auto& str = dynamic_cast<StringElements*>(elements.get())->str;
     if (parent && parent->parent && 
         ((parent->parent->type == ElementType::SUBSCRIPT && parent->parent->elements->Count() == 3) || 
         (parent->parent->type == ElementType::INTEGER_RESULT)))
     {
         Notation notation = Notation::None;
         if (parent->parent->type == ElementType::INTEGER_RESULT)
-            notation = ((IntegerResult*)parent->parent)->config.result_notation;
+            notation = dynamic_cast<IntegerResult*>(parent->parent)->config.result_notation;
         else
         {
             auto last = parent->parent->elements->Get(2)->ToText();

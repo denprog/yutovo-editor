@@ -234,7 +234,7 @@ std::string Text::ToHtml() const
             continue;
 
         //consecutive list marker paragraphs are grouped into a ul/ol list - a change of the numbered variant restarts the numbering with a new list
-        std::u32string marker = el->type == ElementType::PARAGRAPH ? ((Paragraph*)el.get())->marker : std::u32string();
+        std::u32string marker = el->type == ElementType::PARAGRAPH ? dynamic_cast<Paragraph*>(el.get())->marker : std::u32string();
         bool numbered = ParagraphFormat::IsNumberedMarker(marker);
         bool list_item = ParagraphFormat::IsListMarker(marker);
         //bullets share one ul regardless of the glyph, a numbered list continues only over the same variant

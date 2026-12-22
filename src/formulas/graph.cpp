@@ -662,13 +662,13 @@ void GraphLine::ReSolve(bool if_error, bool force)
     if (solving)
     {
         for (size_t i = 0; i < plots.size(); ++i)
-            document->BreakSolving(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, ((CodeBlock*)code.get())->code_id, false);
+            document->BreakSolving(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, dynamic_cast<CodeBlock*>(code.get())->code_id, false);
     }
 
     solving = true;
     for (size_t i = 0; i < plots.size() && i < last_expressions.size(); ++i)
     {
-        document->Solve(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, ((CodeBlock*)code.get())->code_id, config,
+        document->Solve(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, dynamic_cast<CodeBlock*>(code.get())->code_id, config,
             !GetParent(1)->visible, last_expressions[i].Text(),
             (!moving && last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR) ? document->config.solve_delay : 0);
     }
@@ -1406,7 +1406,7 @@ void GraphSurface::ReSolve(bool if_error, bool force)
     if (solving)
     {
         for (size_t i = 0; i < plots.size(); ++i)
-            document->BreakSolving(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, ((CodeBlock*)code.get())->code_id, false);
+            document->BreakSolving(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, dynamic_cast<CodeBlock*>(code.get())->code_id, false);
     }
 
     //the template is not fully filled yet - nothing to send, the empty frame is drawn instead of the waiting symbol
@@ -1419,7 +1419,7 @@ void GraphSurface::ReSolve(bool if_error, bool force)
     solving = true;
     for (size_t i = 0; i < plots.size() && i < last_expressions.size(); ++i)
     {
-        document->Solve(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, ((CodeBlock*)code.get())->code_id, config,
+        document->Solve(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, dynamic_cast<CodeBlock*>(code.get())->code_id, config,
             !GetParent(1)->visible, last_expressions[i].Text(),
             (!moving && last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR) ? document->config.solve_delay : 0);
     }
@@ -2016,7 +2016,7 @@ void GraphHistogram::ReSolve(bool if_error, bool force)
     if (solving)
     {
         for (size_t i = 0; i < plots.size(); ++i)
-            document->BreakSolving(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, ((CodeBlock*)code.get())->code_id, false);
+            document->BreakSolving(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, dynamic_cast<CodeBlock*>(code.get())->code_id, false);
     }
 
     //the template is not fully filled yet - nothing to send, the empty frame is drawn instead of the waiting symbol
@@ -2029,7 +2029,7 @@ void GraphHistogram::ReSolve(bool if_error, bool force)
     solving = true;
     for (size_t i = 0; i < plots.size() && i < last_expressions.size(); ++i)
     {
-        document->Solve(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, ((CodeBlock*)code.get())->code_id, config,
+        document->Solve(GetExpression()->elements->Get(i)->logical_id, plots[i].guid, dynamic_cast<CodeBlock*>(code.get())->code_id, config,
             !GetParent(1)->visible, last_expressions[i].Text(),
             (!moving && last_error_code != yutovo_solver::ErrorCode::SOLVER_RESTARTED_ERROR) ? document->config.solve_delay : 0);
     }

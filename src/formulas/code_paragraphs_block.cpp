@@ -153,7 +153,7 @@ void CodeParagraphsBlock<T>::AddEmptyElement()
     auto* p = new CodeParagraph<>(this, true);
 
     Graph* graph = parent && (parent->type == ElementType::GRAPH_LINE || parent->type == ElementType::GRAPH_SURFACE ||
-        parent->type == ElementType::GRAPH_HISTOGRAM) ? (Graph*)parent : nullptr;
+        parent->type == ElementType::GRAPH_HISTOGRAM) ? dynamic_cast<Graph*>(parent) : nullptr;
     if (graph)
     {
         StringFormatPtr f = GetStringFormat();

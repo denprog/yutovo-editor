@@ -161,7 +161,7 @@ bool String::Copy(std::vector<ElementPtr>& copy)
         copy.push_back(ElementPtr(Clone()));
         return true;
     }
-    ElementPtr s(Create(parent, ((StringElements*)elements.get())->str.substr(start, size), format));
+    ElementPtr s(Create(parent, dynamic_cast<StringElements*>(elements.get())->str.substr(start, size), format));
     s->id = id;
     copy.push_back(s);
     return true;
@@ -233,7 +233,7 @@ Element* String::FromJson(Element* parent, Document* document, const rapidjson::
 
 bool String::Remake(bool with_elements)
 {
-    auto& str = ((StringElements*)elements.get())->str;
+    auto& str = dynamic_cast<StringElements*>(elements.get())->str;
     if (translate && !str.empty())
     {
         str = window->Translate(id, str);
@@ -251,7 +251,7 @@ bool String::Remake(bool with_elements)
             ElementPtr el = parent->elements->Get(j);
             if (el->type == ElementType::STRING || el->type == ElementType::CODE_STRING)
             {
-                ((String*)el.get())->ClearCache();
+                dynamic_cast<String*>(el.get())->ClearCache();
                 el->Remake(false);
             }
         }
@@ -285,7 +285,7 @@ void String::UpdateRect(bool with_elements)
         Rescale();
 
     Size s;
-    auto& str = ((StringElements*)elements.get())->str;
+    auto& str = dynamic_cast<StringElements*>(elements.get())->str;
     if (type != ElementType::CODE_STRING && stretch_width == 0 && str.find(U'\t') == std::u32string::npos)
         s = window->GetTextSize(str, draw_format);
     else
@@ -438,7 +438,7 @@ bool String::DeleteElements(bool left, bool with_undo, ElementId& changed_elemen
             if (p > 0)
             {
                 ElementPtr _el = parent->elements->Get(p - 1);
-                if (_el->type == type && ((String*)_el.get())->format == format)
+                if (_el->type == type && dynamic_cast<String*>(_el.get())->format == format)
                 {
                     if (with_undo)
                         document->StoreUndo(parent->id);
@@ -461,7 +461,7 @@ bool String::DeleteElements(bool left, bool with_undo, ElementId& changed_elemen
             if (p < parent->elements->Count() - 1)
             {
                 ElementPtr _el = parent->elements->Get(p + 1);
-                if (_el->type == type && ((String*)_el.get())->format == format)
+                if (_el->type == type && dynamic_cast<String*>(_el.get())->format == format)
                 {
                     if (with_undo)
                         document->StoreUndo(parent->id);
@@ -480,7 +480,7 @@ bool String::DeleteElements(bool left, bool with_undo, ElementId& changed_elemen
         }
     }
     
-    std::u32string& str = ((StringElements*)elements.get())->str;
+    std::u32string& str = dynamic_cast<StringElements*>(elements.get())->str;
 
     uint pos = 0;
     uint start, size;
@@ -576,7 +576,7 @@ bool String::ChangeStringFormat(const StringFormatPtr _format, bool with_undo, E
         if (SplitAt(start))
             el = parent->elements->Get(parent->elements->GetElementPos(id) + 1);
         el->SplitAt(size);
-        ((String*)el.get())->format = _format;
+        dynamic_cast<String*>(el.get())->format = _format;
         el->Rescale();
         document->CaretMoved();
 
@@ -607,7 +607,7 @@ bool String::Split(const uint width, bool split_more)
         Rescale();
 
     int i = 0;
-    std::u32string& str = ((StringElements*)elements.get())->str;
+    std::u32string& str = dynamic_cast<StringElements*>(elements.get())->str;
     int len = (int)str.size();
 
     //fast path for long plain strings: binary search using direct text measurements
@@ -728,7 +728,7 @@ bool String::SplitAt(const uint pos)
     if (caret->IsInsideElement(id))
         cs_pos = caret->GetPos();
     
-    std::u32string& str = ((StringElements*)elements.get())->str;
+    std::u32string& str = dynamic_cast<StringElements*>(elements.get())->str;
     ElementPtr el(Create(parent, str.substr(pos), format));
     int p = parent->elements->GetElementPos(id);
     parent->elements->Insert(el, p + 1);
@@ -870,7 +870,7 @@ Size String::GetTextSize(const uint pos) const
 
     if (size_cache.empty())
     {
-        auto& str = ((StringElements*)elements.get())->str;
+        auto& str = dynamic_cast<StringElements*>(elements.get())->str;
         int add_space = 0, wide_space = 0;
         
         if (stretch_width != 0)
@@ -1052,7 +1052,7 @@ Elements* StringElements::Clone(Element* _parent)
 
 void StringElements::Draw() const
 {
-    String* p = (String*)parent;
+    String* p = dynamic_cast<String*>(parent);
     uint start = 0, size = 0;
     Rect r = p->GetAbsoluteRect();
     //search highlight ranges - drawn below the selection, so the current match keeps the selection color
@@ -1245,7 +1245,7 @@ uint StringElements::Size() const
 
 Rect StringElements::GetCaretRect(const uint pos) const
 {
-    yutovo::Size s = ((String*)parent)->GetTextSize(pos);
+    yutovo::Size s = dynamic_cast<String*>(parent)->GetTextSize(pos);
     if (parent->document->insert_mode)
         return Rect(s.width, 0, 1, s.height);
     if (str.empty())
@@ -1256,7 +1256,7 @@ Rect StringElements::GetCaretRect(const uint pos) const
     }
     if (pos == str.length())
         return Rect(s.width, 0, 1, s.height);
-    yutovo::Size s2 = parent->window->GetTextSize(std::u32string(1, str[pos]), ((String*)parent)->draw_format);
+    yutovo::Size s2 = parent->window->GetTextSize(std::u32string(1, str[pos]), dynamic_cast<String*>(parent)->draw_format);
     return Rect(s.width, 0, s2.width, s.height);
 }
 
@@ -1281,13 +1281,13 @@ void StringElements::DrawCaret(const uint pos) const
 
 Rect StringElements::GetRect()
 {
-    yutovo::Size s = ((String*)parent)->GetTextSize(str.length());
+    yutovo::Size s = dynamic_cast<String*>(parent)->GetTextSize(str.length());
     return Rect{0, 0, s.width, s.height};
 }
 
 Rect StringElements::GetRect(const uint pos)
 {
-    String* p = (String*)parent;
+    String* p = dynamic_cast<String*>(parent);
     yutovo::Size s1 = p->GetTextSize(pos);
     yutovo::Size s2 = p->GetTextSize(pos + 1);
     return Rect{s1.width, p->rect.top, s2.width - s1.width, s2.height};

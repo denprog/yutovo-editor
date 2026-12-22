@@ -247,7 +247,7 @@ bool Equal::DeleteElements(bool left, bool with_undo, ElementId& changed_element
         auto code = document->FindParent(id, ElementType::CODE_BLOCK);
         if (!code)
             return false;
-        document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+        document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
         for (const auto& dependency : dependencies)
             document->ReSolveDependencies(logical_id, ToUtfString(dependency));
     }
@@ -264,12 +264,12 @@ void Equal::LogicalIdChanged(const LogicalId& last_id)
     if (!code)
         return;
 
-    document->RemoveIdentifier(last_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+    document->RemoveIdentifier(last_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
     if (!IsPartOfFormula())
     {
         ParserString expr;
         ToParserString(expr);
-        document->SetIdentifier(logical_id, guid, ((CodeBlock*)code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
+        document->SetIdentifier(logical_id, guid, dynamic_cast<CodeBlock*>(code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
             ToText(), expr.Text(), document->config.solve_delay);
     }
     else
@@ -287,7 +287,7 @@ void Equal::BeforeDelete()
         auto code = document->FindParent(id, ElementType::CODE_BLOCK);
         if (code)
         {
-            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+            document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
             for (const auto& dependency : dependencies)
                 document->ReSolveDependencies(logical_id, ToUtfString(dependency));
         }
@@ -333,14 +333,14 @@ void Equal::ReSolve(bool if_error, bool force)
         {
             //the equation defines no identifier: an incomplete comparison withdraws the remembered equation,
             //the rows depending on its names are re-solved directly
-            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
+            document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
             for (const auto& dependency : dependencies)
                 document->ReSolveDependencies(logical_id, ToUtfString(dependency));
         }
         else
         {
-            document->RemoveIdentifier(logical_id, ((CodeBlock*)code.get())->code_id, U"", document->config.solve_delay);
-            document->SetIdentifier(logical_id, guid, ((CodeBlock*)code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
+            document->RemoveIdentifier(logical_id, dynamic_cast<CodeBlock*>(code.get())->code_id, U"", document->config.solve_delay);
+            document->SetIdentifier(logical_id, guid, dynamic_cast<CodeBlock*>(code.get())->code_id, document->config.auto_result, !GetParent(1)->visible,
                 ToText(), expr.Text(), document->config.solve_delay);
             last_expression = expr;
         }

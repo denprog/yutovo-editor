@@ -188,7 +188,7 @@ bool Link::CanMerge(const ElementPtr with_element)
 {
     if (!editable || with_element->type != ElementType::LINK)
         return false;
-    Link* el = (Link*)with_element.get();
+    Link* el = dynamic_cast<Link*>(with_element.get());
     if (el->format != format)
         return false;
     return can_merge;
@@ -248,7 +248,7 @@ bool Link::InsertElements(std::vector<ElementPtr>& _elements, bool insert_mode, 
     {
         if (_elements[0]->type == ElementType::LINK)
         {
-            Link* link = (Link*)_elements[0].get();
+            Link* link = dynamic_cast<Link*>(_elements[0].get());
             if (link->ToText() == U"" || link->url.empty() || (link->ToText() == ToText() && url == link->url))
                 return false;
 

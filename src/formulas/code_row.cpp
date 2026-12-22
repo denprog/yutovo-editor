@@ -85,7 +85,7 @@ void CodeRow<T>::Normalize()
                 {
                     el->elements->RemoveAt(0, pos);
                     str = ToText();
-                    ElementPtr _el(new CodeString(this, U"", ((CodeString*)el.get())->format));
+                    ElementPtr _el(new CodeString(this, U"", dynamic_cast<CodeString*>(el.get())->format));
                     int p = elements->GetElementPos(el->id);
                     elements->Insert(_el, p);
                     _el->can_merge = false;
