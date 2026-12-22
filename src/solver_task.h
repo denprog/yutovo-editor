@@ -46,6 +46,8 @@ struct SolverTask
     void FillCastUnits(const rapidjson::Value& doc, Value& value);
     void FillError(rapidjson::Document& doc, Result& result);
 
+    static std::string JsonEscapeString(const std::string& str);
+
     bool FillRealResult(rapidjson::Document& doc, Result& result);
     bool FillIntegerResult(rapidjson::Document& doc, Result& result);
     bool FillRationalResult(rapidjson::Document& doc, Result& result);

@@ -235,6 +235,49 @@ void SolverTask::FillCastUnits(const rapidjson::Value& doc, Value& value)
     }
 }
 
+std::string SolverTask::JsonEscapeString(const std::string& str)
+{
+    std::string res;
+    res.reserve(str.size());
+    for (char c : str)
+    {
+        switch (c)
+        {
+        case '"':
+            res += "\\\"";
+            break;
+        case '\\':
+            res += "\\\\";
+            break;
+        case '\b':
+            res += "\\b";
+            break;
+        case '\f':
+            res += "\\f";
+            break;
+        case '\n':
+            res += "\\n";
+            break;
+        case '\r':
+            res += "\\r";
+            break;
+        case '\t':
+            res += "\\t";
+            break;
+        default:
+            if (static_cast<unsigned char>(c) < 0x20)
+            {
+                char buf[7];
+                snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned char>(c));
+                res += buf;
+            }
+            else
+                res += c;
+        }
+    }
+    return res;
+}
+
 void SolverTask::FillError(rapidjson::Document& doc, Result& result)
 {
     if (doc.HasMember("error") && doc["error"].IsObject())
@@ -569,7 +612,7 @@ bool AutoSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\\")") + 
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) + 
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -696,7 +739,7 @@ bool RealSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\\")") + 
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) + 
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -782,7 +825,7 @@ bool IntegerSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\\")") + 
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) + 
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -869,7 +912,7 @@ bool RationalSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\\")") + 
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) + 
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -958,7 +1001,7 @@ bool ComplexSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\\")") + 
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) + 
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -1049,13 +1092,13 @@ bool ArrayRealSolverTask::Execute(WebSocketPtr socket, Result& result)
     {
         if (json.length() > 1024)
         {
-            std::string _json("{\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\\")") + 
+            std::string _json("{\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) + 
                 "\",\"id\":\"" + id_str + "\"}");
             document->window->OnSolverAction(_json);
         }
         else
         {
-            json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\\")") + 
+            json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) + 
                 "\",\"id\":\"" + id_str + "\",");
             document->window->OnSolverAction(json);
         }
@@ -1144,7 +1187,7 @@ bool SymbolicRealSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\")") +
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) +
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -1229,7 +1272,7 @@ bool SymbolicRationalSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\")") +
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) +
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -1317,7 +1360,7 @@ bool SymbolicComplexSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\")") +
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) +
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -1408,13 +1451,13 @@ bool VectorRealSolverTask::Execute(WebSocketPtr socket, Result& result)
     {
         if (json.length() > 1024)
         {
-            std::string _json("{\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\")") +
+            std::string _json("{\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) +
                 "\",\"id\":\"" + id_str + "\"}");
             document->window->OnSolverAction(_json);
         }
         else
         {
-            json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\")") +
+            json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) +
                 "\",\"id\":\"" + id_str + "\",");
             document->window->OnSolverAction(json);
         }
@@ -1502,7 +1545,7 @@ bool VectorRationalSolverTask::Execute(WebSocketPtr socket, Result& result)
 #ifdef EMSCRIPTEN
     if (json.length() > 2)
     {
-        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\")") +
+        json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) +
             "\",\"id\":\"" + id_str + "\",");
         document->window->OnSolverAction(json);
     }
@@ -1592,13 +1635,13 @@ bool VectorComplexSolverTask::Execute(WebSocketPtr socket, Result& result)
     {
         if (json.length() > 1024)
         {
-            std::string _json("{\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\")") +
+            std::string _json("{\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) +
                 "\",\"id\":\"" + id_str + "\"}");
             document->window->OnSolverAction(_json);
         }
         else
         {
-            json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + std::regex_replace(s, std::regex(R"(")"), R"(\\")") +
+            json.insert(1, "\"solver_guid\":\"" + solver_guid + "\",\"expression\":\"" + JsonEscapeString(s) +
                 "\",\"id\":\"" + id_str + "\",");
             document->window->OnSolverAction(json);
         }

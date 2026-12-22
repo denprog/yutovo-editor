@@ -17,6 +17,21 @@ using namespace yutovo;
 using namespace yutovo_solver;
 using namespace std::chrono_literals;
 
+//The OnSolverAction events splice expressions into hand-built json - the escaper
+//must handle quotes, backslashes and control characters
+TEST_F(SolverAutoTest, json_escape1)
+{
+    ASSERT_TRUE(SolverTask::JsonEscapeString("plain") == "plain");
+    ASSERT_TRUE(SolverTask::JsonEscapeString("a\"b") == "a\\\"b");
+    ASSERT_TRUE(SolverTask::JsonEscapeString("a\\b") == "a\\\\b");
+    ASSERT_TRUE(SolverTask::JsonEscapeString("a\nb") == "a\\nb");
+    ASSERT_TRUE(SolverTask::JsonEscapeString("a\tb") == "a\\tb");
+    EXPECT_STREQ(SolverTask::JsonEscapeString(std::string("a\x01" "b")).c_str(), "a\\u0001b");
+    EXPECT_STREQ(SolverTask::JsonEscapeString(std::string("a\x1f" "b")).c_str(), "a\\u001fb");
+    //utf-8 bytes pass through untouched
+    ASSERT_TRUE(SolverTask::JsonEscapeString(std::string("a\xd0\x90" "b")) == "a\xd0\x90" "b");
+}
+
 TEST_F(SolverAutoTest, solver1)
 {
     Start(600);
