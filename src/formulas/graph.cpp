@@ -204,6 +204,8 @@ void Graph::GetImage(std::string& image_base64) const
     Draw();
 
     const unsigned char* picture = graph.GetRGBA();
+    if (!picture || graph.GetWidth() == 0 || graph.GetHeight() == 0)
+        return;
     std::vector<unsigned char> rgba(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
     std::vector<unsigned char> png;
 
@@ -457,8 +459,11 @@ void GraphLine::Init()
             }
 
             const unsigned char* picture = graph.GetRGBA();
-            std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
-            window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            if (picture && graph.GetWidth() > 0 && graph.GetHeight() > 0)
+            {
+                std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
+                window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            }
             if (error_state)
                 DrawErrorText(r);
         };
@@ -1075,8 +1080,11 @@ void GraphSurface::Init()
             }
 
             const unsigned char* picture = graph.GetRGBA();
-            std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
-            window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            if (picture && graph.GetWidth() > 0 && graph.GetHeight() > 0)
+            {
+                std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
+                window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            }
             if (error_state)
                 DrawErrorText(r);
         };
@@ -1860,8 +1868,11 @@ void GraphHistogram::Init()
             }
 
             const unsigned char* picture = graph.GetRGBA();
-            std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
-            window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            if (picture && graph.GetWidth() > 0 && graph.GetHeight() > 0)
+            {
+                std::vector<unsigned char> arr(picture, picture + 4 * (graph.GetWidth() * graph.GetHeight()));
+                window->DrawImage(r.left + 1, r.top + 1, r.width, r.height, arr);
+            }
             if (error_state)
                 DrawErrorText(r);
         };
