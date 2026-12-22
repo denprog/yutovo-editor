@@ -105,13 +105,14 @@ int Rect::DistToSegment(const int x, const int y, const int seg_x1, const int se
 	if (p - d2 < 0)
 		d2 = p;
 
-	double h = 2 * sqrt(p * (p - r) * (p - d1) * (p - d2)) / r;
-	double s = sqrt(pow(d1, 2) - pow(h, 2));
+	//check sqrt argument is not NaN
+	double h = 2 * sqrt(p * std::max(0.0, p - r) * (p - d1) * (p - d2)) / r;
+	double s = sqrt(std::max(0.0, pow(d1, 2) - pow(h, 2)));
 
 	if (s > r)
 		return round(d2);
 
-	s = sqrt(pow(d2, 2) - pow(h, 2));
+	s = sqrt(std::max(0.0, pow(d2, 2) - pow(h, 2)));
 
 	if (s > r)
 		return round(d1);
