@@ -14,6 +14,21 @@ Install the dependencies:
 ```
 sudo apt update && sudo apt install -y qtbase5-dev qtchooser qt5-qmake libgtest-dev libgmock-dev libqt5widgets5 libmpfr-dev
 ```
+
+The editor needs the stb_image single-header libraries unconditionally. In the `yutovo/third-party` directory
+(create it next to the project if it does not exist yet) download
+[stb_image.h](https://github.com/nothings/stb/blob/master/stb_image.h) and
+[stb_image_write.h](https://github.com/nothings/stb/blob/master/stb_image_write.h)
+into `stb_image/`:
+
+```
+mkdir -p ../third-party/stb_image
+wget -P ../third-party/stb_image https://raw.githubusercontent.com/nothings/stb/master/stb_image.h https://raw.githubusercontent.com/nothings/stb/master/stb_image_write.h
+```
+
+Note that the editor library itself does not use Qt, but the test suite does (`find_package(Qt5 COMPONENTS Widgets REQUIRED)`),
+so the Qt5 development packages above are required to build and run the tests.
+
 This variable should be set to the yutovo directory:
 
 ```
@@ -92,8 +107,10 @@ mkdir "build/debug"
 cd build/debug
 ```
 
-Build the project:
+Configure and build the project (the Visual Studio generator is multi-config, so the build type
+is selected at build time, not at configure time):
 
 ```
-cmake --build . --config Debug ../..
+cmake ../..
+cmake --build . --config Debug
 ```
