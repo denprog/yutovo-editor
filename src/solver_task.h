@@ -34,6 +34,11 @@ struct SolverTask
 
     virtual bool Execute(WebSocketPtr socket, Result& result) = 0;
 
+    virtual bool IsResultSolverTask() const
+    {
+        return false;
+    }
+
     bool SendRequest(const rapidjson::Document& json, Result& result, WebSocketPtr& socket, bool log_action = false);
 
     void AddUnit(rapidjson::Document& json, const yutovo_calculator::Unit& unit);
@@ -79,6 +84,11 @@ struct AutoSolverTask : SolverTask
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
 
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
+
     Config::AutoResultConfig config;
 };
 
@@ -89,6 +99,11 @@ struct RealSolverTask : SolverTask
         const uint _delay, Logger* _logger);
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
+
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
 
     Config::RealResultConfig config;
 };
@@ -101,6 +116,11 @@ struct IntegerSolverTask : SolverTask
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
 
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
+
     Config::IntegerResultConfig config;
 };
 
@@ -111,6 +131,11 @@ struct RationalSolverTask : SolverTask
         const uint _delay, Logger* _logger);
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
+
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
 
     Config::RationalResultConfig config;
 };
@@ -123,6 +148,11 @@ struct ComplexSolverTask : SolverTask
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
 
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
+
     Config::ComplexResultConfig config;
 };
 
@@ -133,6 +163,11 @@ struct ArrayRealSolverTask : SolverTask
         const uint _delay, Logger* _logger);
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
+
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
 
     Config::ArrayRealResultConfig config;
 };
@@ -145,6 +180,11 @@ struct SymbolicRealSolverTask : SolverTask
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
 
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
+
     Config::RealResultConfig config;
 };
 
@@ -155,6 +195,11 @@ struct SymbolicRationalSolverTask : SolverTask
         const uint _delay, Logger* _logger);
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
+
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
 
     Config::RationalResultConfig config;
 };
@@ -167,6 +212,11 @@ struct SymbolicComplexSolverTask : SolverTask
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
 
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
+
     Config::ComplexResultConfig config;
 };
 
@@ -177,6 +227,11 @@ struct VectorRealSolverTask : SolverTask
         const uint _delay, Logger* _logger);
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
+
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
 
     Config::RealResultConfig config;
 };
@@ -189,6 +244,11 @@ struct VectorRationalSolverTask : SolverTask
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
 
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
+
     Config::RationalResultConfig config;
 };
 
@@ -199,6 +259,11 @@ struct VectorComplexSolverTask : SolverTask
         const uint _delay, Logger* _logger);
 
     virtual bool Execute(WebSocketPtr socket, Result& result);
+
+    virtual bool IsResultSolverTask() const
+    {
+        return true;
+    }
 
     Config::ComplexResultConfig config;
 };
