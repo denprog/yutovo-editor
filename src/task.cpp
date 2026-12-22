@@ -1819,7 +1819,7 @@ bool SaveTask::Execute()
 #else
             std::ofstream file(filename);
 #endif
-            file.exceptions(~std::ofstream::goodbit);
+            file.exceptions(std::ofstream::failbit | std::ofstream::badbit);
             file << str;
         }
         catch (const std::ios_base::failure& ex)
