@@ -1,5 +1,4 @@
 #include "pdf_window.h"
-#include <setjmp.h>
 
 namespace yutovo
 {
@@ -19,20 +18,14 @@ PdfWindow::PdfWindow(const Size& _page_size, bool _draw_footer) :
     if (!pdf)
         return;
 
-    jmp_buf env;
-    if (setjmp(env))
-    {
-        HPDF_Free(pdf);
-        return;
-    }
-
     HPDF_UseUTFEncodings(pdf);
     HPDF_SetCurrentEncoder(pdf, "UTF-8");
 }
 
 PdfWindow::~PdfWindow()
 {
-    HPDF_Free(pdf);
+    if (pdf)
+        HPDF_Free(pdf);
 }
 
 void PdfWindow::Init(Document* document)
@@ -444,7 +437,7 @@ Rect PdfWindow::GetViewPort(const int pos)
 void PdfWindow::Update(const Rect& rect)
 {
     //redraw has finished - pdf is ready
-    if (!page)
+    if (!pdf || !page)
     {
         OnPdfExportResult({}, PdfResult::Error);
         return;
@@ -474,11 +467,24 @@ void PdfWindow::Update(const Rect& rect)
         }
     }
 
-    HPDF_SaveToStream(pdf);
+    if (HPDF_SaveToStream(pdf) != HPDF_OK)
+    {
+        OnPdfExportResult({}, PdfResult::Error);
+        return;
+    }
     HPDF_UINT size = HPDF_GetStreamSize(pdf);
+    if (size == 0)
+    {
+        OnPdfExportResult({}, PdfResult::Error);
+        return;
+    }
     result.resize(size);
     HPDF_ResetStream(pdf);
-    HPDF_ReadFromStream(pdf, result.data(), &size);
+    if (HPDF_ReadFromStream(pdf, result.data(), &size) != HPDF_OK)
+    {
+        OnPdfExportResult({}, PdfResult::Error);
+        return;
+    }
     OnPdfExportResult(result, PdfResult::Success);
 }
 
