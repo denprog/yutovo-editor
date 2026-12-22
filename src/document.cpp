@@ -4925,6 +4925,9 @@ bool Document::WaitTask(uint task_id, uint64_t timeout, uint64_t circle_delay)
                 return true;
         }
 
+        if (exit)
+            return false;
+
         std::this_thread::sleep_for(circle_delay * 1ms);
 
         if (timeout > 0)

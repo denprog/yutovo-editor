@@ -610,7 +610,7 @@ private:
 
     Solver solver;
 
-    bool exit = false;
+    std::atomic<bool> exit{false};
 
     std::atomic<bool> next_circle{false};
     std::thread main_loop;
