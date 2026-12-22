@@ -1794,7 +1794,7 @@ bool SaveTask::Execute()
             }
             catch (const std::ios_base::failure& ex)
             {
-                if (errno == EACCES || errno == EPERM)
+                if (ex.code() == std::errc::permission_denied)
                 {
                     window->OnSaveResult(id, IOResult::PermissionDenied, document_id);
                     LOG_ERROR("Error saving file '{}': Permission denied: {}", filename, ex.what());
