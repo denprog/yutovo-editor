@@ -294,11 +294,11 @@ endif()
 
 target_include_directories(${PROJECT_NAME} PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
-    ${INSTALL_PATH}/include
+    $<BUILD_INTERFACE:${INSTALL_PATH}/include>
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC
-    $<INSTALL_INTERFACE:${INSTALL_PATH}/include>
+    $<INSTALL_INTERFACE:include>
 )
 
 if(EMSCRIPTEN)
