@@ -349,7 +349,10 @@ bool InsertElementsTask::Execute()
             if (insert_char)
             {
                 if (document->last_insert_caret_state == before_state.caret_state && document->last_modify_task_id != document->save_task_id)
-                    document->undo_tasks[document->undo_tasks.size() - 1]->next_task = true;
+                {
+                    if (!document->undo_tasks.empty())
+                        document->undo_tasks[document->undo_tasks.size() - 1]->next_task = true;
+                }
                 document->last_insert_caret_state = document->caret->GetLogicalCaretState();
             }
             else if (insert_space)
@@ -453,7 +456,10 @@ bool DeleteElementsTask::Execute()
             if (with_undo && document->IsString(yutovo::GetParent(caret_state.id)))
             {
                 if (document->last_delete_caret_state == before_state.caret_state)
-                    document->undo_tasks[document->undo_tasks.size() - 1]->next_task = true;
+                {
+                    if (!document->undo_tasks.empty())
+                        document->undo_tasks[document->undo_tasks.size() - 1]->next_task = true;
+                }
                 document->last_delete_caret_state = document->caret->GetLogicalCaretState();
             }
             document->UpdateLastSelection();
